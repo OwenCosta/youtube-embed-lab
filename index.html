@@ -148,7 +148,22 @@ body.gsc-overflow-hidden{overflow:visible!important}
 .ctrls .cb svg{width:19px;height:19px}
 .ctrls .time{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px;margin:0 6px}
 .ctrls select{height:40px;border-radius:10px;border:1px solid var(--line);background:var(--surface);padding:0 8px;font-size:14px}
+.ctrls select:disabled,.ctrls .cb:disabled{opacity:.4;cursor:not-allowed}
+.ctrls.noapi{position:relative}
+.ctrls.noapi:after{content:"This method uses YouTube’s own controls";position:absolute;left:0;top:100%;margin-top:4px;font-size:12px;color:var(--faint)}
 .ctrls .grow{flex:1}
+/* method strip — the home-network experiment readout */
+.methods{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.methods .mlabel{font-size:12px;font-weight:700;color:var(--faint);text-transform:uppercase;letter-spacing:.05em;margin-right:2px}
+.mchip{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:var(--surface2);font-size:13px;font-weight:600;color:var(--muted)}
+.mchip:hover{border-color:var(--accent);color:var(--ink)}
+.mchip.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--ink)}
+.mchip i{font-style:normal;font-size:11px;font-weight:700;color:var(--faint)}
+.mchip.ok i{color:var(--accent)}
+.mchip.bad i{color:var(--bad)}
+.mchip.ok{border-color:color-mix(in srgb,var(--accent) 50%,var(--line))}
+.mchip.bad{border-color:color-mix(in srgb,var(--bad) 45%,var(--line))}
+#autoMethodSw{margin-left:auto}
 .wt{font-size:clamp(19px,2.2vw,23px);line-height:1.3;margin:16px 0 12px;letter-spacing:-.01em}
 .wrow{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
 .chan{display:flex;gap:12px;align-items:center}
@@ -318,6 +333,7 @@ dialog::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(4px)}
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const NC = 'https://www.youtube-nocookie.com';
+const YT = 'https://www.youtube.com';
 const API = 'https://www.googleapis.com/youtube/v3/';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dec = s => { const t = document.createElement('textarea'); t.innerHTML = s ?? ''; return t.value; };
@@ -342,7 +358,7 @@ let toastT;
 function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
 
 /* ============================== settings ============================== */
-const S = Object.assign({key: '', region: 'US', safe: 'moderate', autoNext: true, startMuted: false, resume: true, light: false, theater: false}, ls.get('settings', {}));
+const S = Object.assign({key: '', region: 'US', safe: 'moderate', autoNext: true, startMuted: false, resume: true, light: false, theater: false, method: 'nc', autoMethod: true}, ls.get('settings', {}));
 const saveS = () => ls.set('settings', S);
 const applyTheme = () => { document.documentElement.dataset.theme = S.light ? 'light' : 'dark'; $('meta[name=theme-color]').content = S.light ? '#f6f7fa' : '#0b0c10'; };
 applyTheme();
@@ -491,14 +507,34 @@ document.addEventListener('click', e => {
   if (a && LISTS[a.dataset.list]) CTX = LISTS[a.dataset.list];
 });
 
-/* ============================== player (raw postMessage, nocookie) ============================== */
-const PL = {vid: null, frame: null, ready: false, info: {}, state: -1, lt: null};
+/* ============================== player: switchable embed methods ==============================
+   Each method differs in which domain it contacts and whether we drive it over the player API.
+   This is the core of the home-network experiment: the method strip shows which ones this
+   network lets through, and "auto" falls through to the next method when one is blocked. */
+const METHODS = [
+  {k: 'nc',  label: 'nocookie',        host: NC, api: true,  desc: 'youtube-nocookie.com embed, driven by the player API over postMessage'},
+  {k: 'yt',  label: 'youtube.com',     host: YT, api: true,  desc: 'standard youtube.com embed, driven by the player API over postMessage'},
+  {k: 'ncp', label: 'nocookie basic',  host: NC, api: false, desc: 'youtube-nocookie.com embed using YouTube’s own controls (no API)'},
+  {k: 'ytp', label: 'youtube basic',   host: YT, api: false, desc: 'youtube.com embed using YouTube’s own controls (no API)'},
+];
+const METHOD = Object.fromEntries(METHODS.map(m => [m.k, m]));
+const defMethod = () => (S.method && METHOD[S.method]) ? S.method : 'nc';
+const PL = {vid: null, frame: null, ready: false, info: {}, state: -1, lt: null, wd: null, method: 'nc', host: NC, api: true, auto: true, start: 0, results: {}, tried: new Set()};
 let CTX = [];          // the list the current video was opened from (drives "Up next")
 let nextTimer = null;
-function plLoad(id, start = 0) {
+
+// Fixed preferred-first order; preferred = the method that last actually PLAYED.
+function canonOrder() { const pref = defMethod(); return [pref, ...METHODS.map(m => m.k).filter(k => k !== pref)]; }
+function nextUntried() { return canonOrder().find(k => !PL.tried.has(k)); }
+function plLoad(id, start = 0, methodKey, auto = S.autoMethod) {
   cancelNext();
+  clearTimeout(PL.wd); clearInterval(PL.lt);
   $('#pov').classList.remove('on');
-  const p = new URLSearchParams({enablejsapi: 1, autoplay: 1, playsinline: 1, rel: 0, iv_load_policy: 3, origin: location.origin, widget_referrer: location.href});
+  if (methodKey == null) { PL.results = {}; PL.tried = new Set(); }   // fresh video → fresh logs
+  const m = METHOD[methodKey] || METHOD[defMethod()];
+  PL.tried.add(m.k);
+  const p = new URLSearchParams({autoplay: 1, playsinline: 1, rel: 0, iv_load_policy: 3});
+  if (m.api) { p.set('enablejsapi', 1); p.set('origin', location.origin); p.set('widget_referrer', location.href); }
   if (start > 0) p.set('start', Math.floor(start));
   if (S.startMuted) p.set('mute', 1);
   const f = document.createElement('iframe');
@@ -506,32 +542,84 @@ function plLoad(id, start = 0) {
   f.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen';
   f.allowFullscreen = true;
   f.referrerPolicy = 'strict-origin-when-cross-origin';
-  f.src = `${NC}/embed/${encodeURIComponent(id)}?${p}`;
+  f.src = `${m.host}/embed/${encodeURIComponent(id)}?${p}`;
   $('#pf').replaceChildren(f);
-  Object.assign(PL, {vid: id, frame: f, ready: false, info: {}, state: -1});
-  clearInterval(PL.lt);
+  Object.assign(PL, {vid: id, frame: f, ready: false, info: {}, state: -1, method: m.k, host: m.host, api: m.api, auto, start});
   f.addEventListener('load', () => {
+    markResult(m.k, 'loaded');
+    if (!m.api) { PL.ready = true; clearTimeout(PL.wd); markResult(m.k, 'loaded'); updateMethodUI(); return; }
     let n = 0;
     const hello = () => post({event: 'listening'});
     hello();
     PL.lt = setInterval(() => { if (PL.ready || ++n > 40) return clearInterval(PL.lt); hello(); }, 250);
   });
+  f.addEventListener('error', () => { markResult(m.k, 'noresponse'); if (PL.auto) advanceMethod(m.k, m.label + ' failed to load'); });
+  // Watchdog: a method that never loads/handshakes in time usually means its host is blocked.
+  PL.wd = setTimeout(() => {
+    if (PL.ready || PL.method !== m.k) return;
+    markResult(m.k, 'noresponse');
+    if (PL.auto && nextUntried()) advanceMethod(m.k, 'No response from ' + m.label);
+    else { $('#pov').innerHTML = `<div><h4>${esc(m.label)} isn’t responding</h4><p>No handshake from ${esc(m.host.replace('https://',''))} after 8s — this method looks blocked on this network.</p><p class="note" style="color:#c4c9d3">${esc(triedSummary())}</p></div>`; $('#pov').classList.add('on'); }
+  }, 8000);
   const it = ITEMS.get(id);
   histPut(id, Object.assign(snapshot(id), {t: start || HIST()[id]?.t || 0}));
   $('#mt').textContent = it?.title || 'Now playing';
   document.title = (it?.title ? it.title + ' · ' : '') + 'BlooTube';
+  updateMethodUI();
   placePlayer();
 }
-function post(o) { try { PL.frame?.contentWindow?.postMessage(JSON.stringify(Object.assign({id: 1, channel: 'widget'}, o)), NC); } catch {} }
+function post(o) { try { PL.frame?.contentWindow?.postMessage(JSON.stringify(Object.assign({id: 1, channel: 'widget'}, o)), PL.host); } catch {} }
+
+/* ---- method results, switching & fallback ---- */
+const STAT = {ok: '✓ played', ready: '• ready', loaded: '· loaded', error: '✗ error', noresponse: '⏱ no response'};
+function markResult(k, status, detail) { const prev = PL.results[k]; if (prev && prev.status === 'ok' && (status === 'loaded' || status === 'ready')) return; PL.results[k] = {status, detail, at: Date.now()}; renderMethodStrip(); }
+function advanceMethod(fromKey, why) {
+  const next = nextUntried();
+  if (!next) return playerExhausted(why);
+  toast(`${why} — trying ${METHOD[next].label}`, 3200);
+  plLoad(PL.vid, PL.start, next, true);
+}
+function switchMethod(k) {
+  if (!PL.vid || !METHOD[k]) return;
+  S.method = k; saveS();
+  plLoad(PL.vid, PL.info.currentTime || PL.start || 0, k, false);   // manual pick: don't auto-advance away from it
+  toast('Method: ' + METHOD[k].label);
+}
+function triedSummary() { return METHODS.map(m => { const r = PL.results[m.k]; return r ? `${m.label} ${STAT[r.status] || r.status}${r.detail ? ' ' + r.detail : ''}` : null; }).filter(Boolean).join(' · ') || 'none yet'; }
+function playerExhausted(why) {
+  $('#pov').classList.add('on');
+  const nx = upNext()[0];
+  $('#pov').innerHTML = `<div><h4>No method worked on this network</h4><p>${esc(why)}. Every embed method was blocked or refused — that’s the router doing its job.</p><p class="note" style="color:#c4c9d3">${esc(triedSummary())}</p><div class="acts">${nx ? '<button class="btn pri" data-pa="next">Skip to next</button>' : ''}<a class="btn" href="https://www.youtube.com/watch?v=${encodeURIComponent(PL.vid)}" target="_blank" rel="noopener">Open on YouTube</a></div></div>`;
+}
+function updateMethodUI() {
+  const sel = $('[data-c=method]'); if (sel) sel.value = PL.method || 'nc';
+  const c = $('.ctrls');
+  if (c) { c.classList.toggle('noapi', !PL.api); ['toggle', 'rew', 'fwd', 'mute'].forEach(x => { const b = c.querySelector(`[data-c=${x}]`); if (b) b.disabled = !PL.api; }); const r = c.querySelector('[data-c=rate]'); if (r) r.disabled = !PL.api; }
+  renderMethodStrip();
+}
+function renderMethodStrip() {
+  const s = $('#methodStrip'); if (!s) return;
+  s.innerHTML = `<span class="mlabel">Method</span>` + METHODS.map(m => {
+    const r = PL.results[m.k], on = PL.method === m.k;
+    const cls = r?.status === 'ok' ? 'ok' : (r?.status === 'error' || r?.status === 'noresponse') ? 'bad' : '';
+    return `<button class="mchip ${cls}${on ? ' on' : ''}" data-method="${m.k}" title="${esc(m.desc)}">${esc(m.label)}${r ? ` <i>${STAT[r.status]?.split(' ')[0] || ''}${r.detail ? ' ' + r.detail : ''}</i>` : ''}</button>`;
+  }).join('') + `<span class="switch${S.autoMethod ? ' on' : ''}" id="autoMethodSw" role="switch" title="When on, a blocked method automatically falls through to the next">Auto <i></i></span>`;
+}
+document.addEventListener('click', e => {
+  const mc = e.target.closest('#methodStrip .mchip'); if (mc) return switchMethod(mc.dataset.method);
+  if (e.target.closest('#autoMethodSw')) { S.autoMethod = !S.autoMethod; saveS(); renderMethodStrip(); toast('Auto-switch ' + (S.autoMethod ? 'on' : 'off')); }
+});
 function cmd(func, ...args) { post({event: 'command', func, args}); }
 const playing = () => PL.state === 1 || PL.state === 3;
 function togglePlay() { playing() ? cmd('pauseVideo') : cmd('playVideo'); }
 function seekBy(d) { cmd('seekTo', Math.max(0, (PL.info.currentTime || 0) + d), true); }
 addEventListener('message', e => {
-  if (e.origin !== NC || !PL.frame || e.source !== PL.frame.contentWindow) return;
+  if (!PL.frame || e.source !== PL.frame.contentWindow) return;
+  let host = ''; try { host = new URL(e.origin).hostname; } catch {}
+  if (!/(^|\.)youtube(-nocookie)?\.com$/.test(host)) return;
   let d; try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch { return; }
   if (!d || typeof d !== 'object') return;
-  if (d.event === 'onReady' || d.event === 'initialDelivery') PL.ready = true;
+  if ((d.event === 'onReady' || d.event === 'initialDelivery') && !PL.ready) { PL.ready = true; clearTimeout(PL.wd); markResult(PL.method, 'ready'); updateMethodUI(); }
   if (d.info && typeof d.info === 'object') Object.assign(PL.info, d.info);
   if (d.event === 'onStateChange') setState(d.info);
   else if (d.info && d.info.playerState != null && d.info.playerState !== PL.state) setState(d.info.playerState);
@@ -546,6 +634,7 @@ addEventListener('message', e => {
 });
 function setState(s) {
   PL.state = s;
+  if (s === 1 && PL.api) { markResult(PL.method, 'ok'); if (S.method !== PL.method) { S.method = PL.method; saveS(); } updateMethodUI(); }   // only a real play makes a method "preferred"
   if (s === 0) onEnded();
   updateControls();
 }
@@ -553,10 +642,14 @@ setInterval(() => {
   if (PL.vid && PL.info.currentTime > 0) histPut(PL.vid, {t: PL.info.currentTime, dur: PL.info.duration || ITEMS.get(PL.vid)?.dur});
 }, 4000);
 
-const ERRS = {2: 'The video link looks invalid.', 5: 'The player hit an HTML5 playback error.', 100: 'This video was removed or is private.', 101: 'The owner doesn’t allow this video to be embedded.', 150: 'The owner doesn’t allow this video to be embedded (or it no longer exists).', 152: 'Embedding is restricted for this video.', 153: 'The player could not identify this site (missing referrer).'};
+const ERRS = {2: 'The video link looks invalid.', 5: 'The player hit an HTML5 playback error.', 100: 'This video was removed or is private.', 101: 'The owner doesn’t allow this video to be embedded.', 150: 'The owner doesn’t allow this video to be embedded (or it no longer exists).', 151: 'Playback on this site is restricted for this video.', 152: 'Embedding is restricted for this video.', 153: 'The player could not identify this site (missing referrer).'};
 function playerError(code) {
+  clearTimeout(PL.wd);
+  markResult(PL.method, 'error', code);
+  if (PL.auto && nextUntried()) return advanceMethod(PL.method, `Error ${code} on ${METHOD[PL.method].label}`);
   const nx = upNext()[0];
   $('#pov').innerHTML = `<div><h4>Can’t play this one here</h4><p>${esc(ERRS[code] || 'Player error ' + code + '.')}</p>
+    <p class="note" style="color:#c4c9d3">Tried: ${esc(triedSummary())}</p>
     <div class="acts">${nx ? '<button class="btn pri" data-pa="next">Skip to next</button>' : ''}<a class="btn" href="https://www.youtube.com/watch?v=${encodeURIComponent(PL.vid)}" target="_blank" rel="noopener">Open on YouTube</a></div></div>`;
   $('#pov').classList.add('on');
 }
@@ -876,9 +969,11 @@ async function viewWatch(id, t, seq) {
         <button class="cb" data-c="mute" aria-label="Mute"></button>
         <span class="time"></span><span class="grow"></span>
         <select data-c="rate" aria-label="Playback speed">${[0.5, 0.75, 1, 1.25, 1.5, 1.75, 2].map(r => `<option value="${r}"${r === 1 ? ' selected' : ''}>${r}×</option>`).join('')}</select>
+        <select data-c="method" aria-label="Embed method" title="Embed method">${METHODS.map(m => `<option value="${m.k}">${esc(m.label)}</option>`).join('')}</select>
         <button class="cb" data-c="theater" aria-label="Theater mode" title="Theater mode (t)">${ic('theater')}</button>
         <button class="cb" data-c="mini" aria-label="Mini player" title="Mini player (i)">${ic('mini')}</button>
       </div>
+      <div class="methods" id="methodStrip"></div>
       <h1 class="wt" id="wt"></h1>
       <div class="wrow"><a class="chan" id="chan"></a>
         <div class="acts">
@@ -893,7 +988,7 @@ async function viewWatch(id, t, seq) {
   slotRO && slotRO.disconnect();
   slotRO = new ResizeObserver(placePlayer); slotRO.observe($('#slot'));
   bindWatch(id);
-  fillWatchMeta(); drawNext(); updateControls(); placePlayer();
+  fillWatchMeta(); drawNext(); updateControls(); updateMethodUI(); placePlayer();
   if (S.key) {
     try {
       const j = await yt('videos', {part: 'snippet,contentDetails,statistics', id}, 10 * 60e3);
@@ -956,6 +1051,7 @@ function bindWatch(id) {
     if (c === 'mini') goMini();
   });
   $('[data-c=rate]').onchange = e => cmd('setPlaybackRate', +e.target.value);
+  $('[data-c=method]').onchange = e => switchMethod(e.target.value);
   $('#laterBtn').onclick = () => { toggleLater(id); fillWatchMeta(); };
   $('#shareBtn').onclick = async () => {
     const it = ITEMS.get(id) || {}, url = 'https://youtu.be/' + id + (PL.info.currentTime > 5 ? '?t=' + Math.floor(PL.info.currentTime) : '');
