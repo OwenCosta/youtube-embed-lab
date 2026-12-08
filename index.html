@@ -6,20 +6,20 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Vidra">
+<meta name="apple-mobile-web-app-title" content="BlooTube">
 <meta name="theme-color" content="#0b0c10">
-<title>Vidra</title>
+<title>BlooTube</title>
 <style>
 :root{
   --bg:#0b0c10;--bg2:#111319;--surface:#171a21;--surface2:#1f232c;--line:#272c37;
   --ink:#eef0f4;--muted:#9aa2b1;--faint:#6b7382;
-  --accent:#2ee6c5;--accent2:#5b8cff;--accent-ink:#04211c;--bad:#ff6b6b;
+  --accent:#4da8ff;--accent2:#2ee6c5;--accent-ink:#04152b;--bad:#ff6b6b;
   --radius:14px;--shadow:0 10px 40px rgba(0,0,0,.45);
 }
 :root[data-theme="light"]{
   --bg:#f6f7fa;--bg2:#eef0f4;--surface:#ffffff;--surface2:#f0f2f6;--line:#e1e4ea;
   --ink:#12151b;--muted:#5b6372;--faint:#8a92a1;
-  --accent:#0fb89b;--accent2:#3b6cf0;--accent-ink:#ffffff;--bad:#d63a3a;--shadow:0 10px 30px rgba(20,25,40,.15);
+  --accent:#1a7fe8;--accent2:#0fa88e;--accent-ink:#ffffff;--bad:#d63a3a;--shadow:0 10px 30px rgba(20,25,40,.15);
 }
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
@@ -191,9 +191,9 @@ dialog::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(4px)}
 <body>
 
 <header class="top">
-  <a class="logo" href="#" aria-label="Vidra home">
-    <svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2ee6c5"/><stop offset="1" stop-color="#5b8cff"/></linearGradient></defs><rect x="2" y="2" width="28" height="28" rx="9" fill="url(#lg)"/><path d="M12.5 10.5v11l9-5.5z" fill="#0b0c10"/></svg>
-    <span>Vidra</span>
+  <a class="logo" href="#" aria-label="BlooTube home">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6cc4ff"/><stop offset="1" stop-color="#2f6bff"/></linearGradient></defs><rect x="2" y="2" width="28" height="28" rx="9" fill="url(#lg)"/><path d="M12.5 10.5v11l9-5.5z" fill="#0b0c10"/></svg>
+    <span>BlooTube</span>
   </a>
   <form class="sform" id="sform" role="search" autocomplete="off">
     <input id="q" type="search" placeholder="Search, or paste a YouTube link" enterkeyhint="search" aria-label="Search">
@@ -483,7 +483,7 @@ function plLoad(id, start = 0) {
   const it = ITEMS.get(id);
   histPut(id, Object.assign(snapshot(id), {t: start || HIST()[id]?.t || 0}));
   $('#mt').textContent = it?.title || 'Now playing';
-  document.title = (it?.title ? it.title + ' · ' : '') + 'Vidra';
+  document.title = (it?.title ? it.title + ' · ' : '') + 'BlooTube';
   placePlayer();
 }
 function post(o) { try { PL.frame?.contentWindow?.postMessage(JSON.stringify(Object.assign({id: 1, channel: 'widget'}, o)), NC); } catch {} }
@@ -559,7 +559,7 @@ $('#player').addEventListener('click', e => {
   if (a === 'close') closePlayer();
 });
 $('#mt').onclick = () => { location.hash = 'v=' + encodeURIComponent(PL.vid); };
-function closePlayer() { cancelNext(); $('#pf').replaceChildren(); Object.assign(PL, {vid: null, frame: null, state: -1, info: {}}); document.title = 'Vidra'; placePlayer(); }
+function closePlayer() { cancelNext(); $('#pf').replaceChildren(); Object.assign(PL, {vid: null, frame: null, state: -1, info: {}}); document.title = 'BlooTube'; placePlayer(); }
 
 /* The iframe never moves in the DOM (moving it would reload the video). It is overlaid on the
    watch-page slot when docked, and pinned to the corner as a mini player everywhere else. */
@@ -598,7 +598,7 @@ async function render() {
     else if (r.c) await viewChannel(r.c, seq);
     else if (r.lib != null) viewLibrary();
     else await viewHome(r.cat || '', seq);
-    if (!PL.vid) document.title = 'Vidra';
+    if (!PL.vid) document.title = 'BlooTube';
   }
   placePlayer();
 }
@@ -623,7 +623,7 @@ async function viewHome(cat, seq) {
   if (!S.key) {
     view.innerHTML = `<section class="hero">
       <h1>Watch anything, without the clutter.</h1>
-      <p>Vidra plays YouTube videos through the privacy-enhanced player. Paste a link to start now, or add your free YouTube API key in settings to turn on search and trending.</p>
+      <p>BlooTube plays YouTube videos through the privacy-enhanced player. Paste a link to start now, or add your free YouTube API key in settings to turn on search and trending.</p>
       <form class="paste" id="pasteForm"><input id="pasteIn" type="url" placeholder="https://youtu.be/…" aria-label="YouTube link"><button class="btn pri">${ic('play')} Play</button><button type="button" class="btn" data-open-set>Add API key</button></form>
     </section>${continueRow()}${laterRow()}`;
     $('#pasteForm').onsubmit = e => { e.preventDefault(); const v = parseVideo($('#pasteIn').value); v ? (location.hash = `v=${v.id}${v.t ? '&t=' + v.t : ''}`) : toast('That doesn’t look like a YouTube link'); };
@@ -685,7 +685,7 @@ async function viewChannel(id, seq) {
     if (stale(seq)) return;
     const s = CHAN.info?.snippet || {}, st = CHAN.info?.statistics || {};
     $('#ch').innerHTML = `${s.thumbnails ? `<img class="av" src="${esc(s.thumbnails.medium?.url || s.thumbnails.default?.url)}" alt="">` : ''}<div><h1>${esc(s.title || 'Channel')}</h1><p>${st.subscriberCount ? esc(compact.format(+st.subscriberCount)) + ' subscribers · ' : ''}${st.videoCount ? esc(compact.format(+st.videoCount)) + ' videos' : ''}</p></div>`;
-    document.title = (s.title || 'Channel') + ' · Vidra';
+    document.title = (s.title || 'Channel') + ' · BlooTube';
     if (!CHAN.items.length) await chanPage();
     if (stale(seq)) return;
     drawChan();
@@ -714,7 +714,7 @@ function viewLibrary() {
     ${l.length ? `<div class="grid">${l.map(i => card(i, kl)).join('')}</div>` : '<div class="empty">Nothing saved yet. Use “Save” on any video.</div>'}
     <h2 class="sec">History ${h.length ? `<button class="btn" id="clrHist">${ic('trash')} Clear</button>` : ''}</h2>
     ${h.length ? `<div class="grid">${h.slice(0, 60).map(i => card(i, kh)).join('')}</div>` : '<div class="empty">Videos you watch show up here.</div>'}`;
-  document.title = 'Library · Vidra';
+  document.title = 'Library · BlooTube';
   const pa = $('#playAll'); if (pa) pa.onclick = () => { CTX = LISTS[kl]; location.hash = 'v=' + encodeURIComponent(l[0].id); };
   const cl = $('#clrLater'); if (cl) cl.onclick = () => { ls.set('later', []); viewLibrary(); };
   const ch = $('#clrHist'); if (ch) ch.onclick = () => { ls.set('hist', {}); viewLibrary(); };
@@ -785,7 +785,7 @@ async function loadRelated(id, seq) {
 function fillWatchMeta() {
   const id = PL.vid, it = ITEMS.get(id) || {}, wt = $('#wt'); if (!wt) return;
   wt.textContent = it.title || 'Loading…';
-  if (it.title) document.title = it.title + ' · Vidra';
+  if (it.title) document.title = it.title + ' · BlooTube';
   $('#mt').textContent = it.title || 'Now playing';
   const av = AV.get(it.channelId);
   const ch = $('#chan');
