@@ -1,1119 +1,935 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>YouTube Embed Lab</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Vidra">
+<meta name="theme-color" content="#0b0c10">
+<title>Vidra</title>
 <style>
 :root{
-  --bg:#f5f6f8;--panel:#fff;--ink:#14161a;--muted:#5d6470;--line:#e1e4e9;
-  --accent:#2f6fec;--ok:#1a8f4c;--warn:#b7791f;--bad:#c93434;--code:#eef1f5;--bar:#2f6fec;
+  --bg:#0b0c10;--bg2:#111319;--surface:#171a21;--surface2:#1f232c;--line:#272c37;
+  --ink:#eef0f4;--muted:#9aa2b1;--faint:#6b7382;
+  --accent:#2ee6c5;--accent2:#5b8cff;--accent-ink:#04211c;--bad:#ff6b6b;
+  --radius:14px;--shadow:0 10px 40px rgba(0,0,0,.45);
 }
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#0e1014;--panel:#171a20;--ink:#e8eaee;--muted:#9aa2ae;--line:#2a2f38;
-  --accent:#6b9bff;--ok:#4cc488;--warn:#e0a84a;--bad:#ff6b6b;--code:#1f242c;--bar:#6b9bff;}}
-:root[data-theme="dark"]{--bg:#0e1014;--panel:#171a20;--ink:#e8eaee;--muted:#9aa2ae;--line:#2a2f38;
-  --accent:#6b9bff;--ok:#4cc488;--warn:#e0a84a;--bad:#ff6b6b;--code:#1f242c;--bar:#6b9bff;}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
-header{padding:12px 16px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:20}
-h1{font-size:16px;margin:0}
-h2{font-size:14px;margin:0}
-h3{font-size:13px;margin:14px 0 6px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.between{justify-content:space-between}
-input[type=text],input[type=number],select,textarea{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:inherit}
-textarea{font:12px/1.4 ui-monospace,Menlo,monospace;width:100%}
-#src{flex:1;min-width:220px}
-button{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 10px;font:inherit;font-size:13px;cursor:pointer}
-button:hover{border-color:var(--accent)}
-button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-nav.tabs{display:flex;gap:2px;margin-top:10px;overflow-x:auto}
-nav.tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--muted);padding:6px 12px;white-space:nowrap}
-nav.tabs button.on{color:var(--ink);border-bottom-color:var(--accent);font-weight:600}
-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,420px);gap:16px;padding:16px;max-width:1800px;margin:0 auto}
-@media (max-width:1050px){main{grid-template-columns:minmax(0,1fr)}}
-.tab{display:none}.tab.on{display:block}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px}
-details.panel>summary{cursor:pointer;font-weight:600}
-.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px 14px;margin-top:10px}
-.opts label{display:flex;gap:6px;align-items:center;color:var(--muted);font-size:13px}
-.opts input[type=number]{width:72px;padding:3px 5px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:12px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;overflow:hidden}
-.card .hd{padding:10px 12px;display:flex;justify-content:space-between;gap:8px;align-items:flex-start;border-bottom:1px solid var(--line)}
-.card .desc{color:var(--muted);font-size:12px;margin-top:2px}
-.tag{font-size:10px;padding:1px 6px;border-radius:4px;background:var(--code);color:var(--muted);margin-left:6px;vertical-align:middle;font-weight:500}
-.pill{font-size:11px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
-.pill.ok{color:var(--ok);border-color:var(--ok)}.pill.bad{color:var(--bad);border-color:var(--bad)}.pill.warn{color:var(--warn);border-color:var(--warn)}
-.stage{aspect-ratio:16/9;background:#000;position:relative}
-.stage iframe,.stage>div,.stage>yt-lab-embed{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
-.stage .empty{display:grid;place-items:center;color:#888;font-size:12px;text-align:center;padding:10px}
-.facade{cursor:pointer;background-size:cover;background-position:center}
-.facade .play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:68px;height:48px;border-radius:12px;background:rgba(0,0,0,.75);display:grid;place-items:center}
-.facade .play:after{content:"";border-style:solid;border-width:10px 0 10px 17px;border-color:transparent transparent transparent #fff;margin-left:4px}
-.card .ft{padding:8px 12px;display:flex;flex-wrap:wrap;gap:5px;align-items:center;border-top:1px solid var(--line)}
-.metrics{font:11px/1.5 ui-monospace,Menlo,monospace;color:var(--muted);padding:6px 12px;word-break:break-all;min-height:28px}
-.url{font:11px ui-monospace,Menlo,monospace;color:var(--muted);padding:6px 12px;border-top:1px dashed var(--line);word-break:break-all}
-aside{min-width:0}
-aside .panel{position:sticky;top:120px}
-#log{height:calc(100vh - 230px);min-height:300px;overflow:auto;font:11px/1.5 ui-monospace,Menlo,monospace;background:var(--code);border-radius:6px;padding:8px;margin-top:8px}
-#log div{border-bottom:1px solid var(--line);padding:2px 0;word-break:break-word}
-#log .t{color:var(--muted)}#log .m{color:var(--accent);font-weight:600}
-.err{color:var(--bad)}.okk{color:var(--ok)}.wrn{color:var(--warn)}
-table{width:100%;border-collapse:collapse;font:11px/1.4 ui-monospace,Menlo,monospace}
-td,th{text-align:left;padding:4px 5px;border-bottom:1px solid var(--line);vertical-align:top;word-break:break-word}
-th{color:var(--muted);font-weight:500}
-td.num,th.num{text-align:right;white-space:nowrap}
-.scroll{max-height:360px;overflow:auto}
-.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:8px}
-.thumbs figure{margin:0;font:10px ui-monospace,Menlo,monospace;color:var(--muted)}
-.thumbs img{width:100%;aspect-ratio:16/9;object-fit:cover;background:var(--code);border-radius:4px;display:block}
-pre{background:var(--code);padding:8px;border-radius:6px;overflow:auto;font-size:11px;max-height:320px;margin:8px 0 0;white-space:pre-wrap;word-break:break-word}
-.warnbox{background:color-mix(in srgb,var(--warn) 15%,transparent);border:1px solid var(--warn);padding:8px 10px;border-radius:8px;margin-top:8px;font-size:13px}
-.muted{color:var(--muted)}.small{font-size:12px}
-.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px}
-.kv div{background:var(--code);border-radius:6px;padding:8px}
-.kv b{display:block;font-size:18px}
-.kv span{font-size:11px;color:var(--muted)}
-#benchStage{position:relative;width:480px;max-width:100%;aspect-ratio:16/9;background:#000;border-radius:6px;overflow:hidden;margin-top:8px}
-#benchStage iframe,#benchStage>div,#benchStage yt-lab-embed{position:absolute;inset:0;width:100%;height:100%;border:0}
-#stressStage{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:4px;margin-top:8px}
-#stressStage iframe{width:100%;aspect-ratio:16/9;border:0;background:#000}
-.chart svg{width:100%;height:auto;display:block}
-.chart text{fill:var(--ink);font:11px system-ui,sans-serif}
-.chart .lbl{fill:var(--muted)}
+:root[data-theme="light"]{
+  --bg:#f6f7fa;--bg2:#eef0f4;--surface:#ffffff;--surface2:#f0f2f6;--line:#e1e4ea;
+  --ink:#12151b;--muted:#5b6372;--faint:#8a92a1;
+  --accent:#0fb89b;--accent2:#3b6cf0;--accent-ink:#ffffff;--bad:#d63a3a;--shadow:0 10px 30px rgba(20,25,40,.15);
+}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+a{color:inherit;text-decoration:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+
+/* ---------- top bar ---------- */
+.top{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:12px;padding:10px max(16px,env(safe-area-inset-left)) 10px max(16px,env(safe-area-inset-right));padding-top:max(10px,env(safe-area-inset-top));background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:saturate(1.6) blur(18px);-webkit-backdrop-filter:saturate(1.6) blur(18px);border-bottom:1px solid var(--line)}
+.logo{display:flex;align-items:center;gap:9px;font-weight:800;font-size:19px;letter-spacing:-.02em}
+.logo svg{width:30px;height:30px}
+.sform{flex:1;max-width:640px;margin:0 auto;position:relative;display:flex}
+.sform input{width:100%;height:42px;border-radius:999px;border:1px solid var(--line);background:var(--surface);padding:0 48px 0 18px;font-size:16px;outline:none;transition:border-color .15s,box-shadow .15s}
+.sform input:focus{border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 20%,transparent)}
+.sform .go{position:absolute;right:4px;top:4px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--accent-ink)}
+.sform .go svg{width:18px;height:18px}
+.sug{position:absolute;top:48px;left:0;right:0;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden;display:none}
+.sug.on{display:block}
+.sug button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:10px 16px;font-size:15px}
+.sug button:hover,.sug button.sel{background:var(--surface2)}
+.sug svg{width:16px;height:16px;color:var(--faint)}
+.nav{display:flex;gap:4px}
+.nav a,.nav button{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;color:var(--muted)}
+.nav a:hover,.nav button:hover,.nav a.on{background:var(--surface2);color:var(--ink)}
+@media (max-width:640px){.logo span{display:none}.top{gap:8px}}
+
+/* ---------- layout ---------- */
+#view{padding:18px max(16px,env(safe-area-inset-left)) 120px max(16px,env(safe-area-inset-right));max-width:1800px;margin:0 auto}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:18px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:8px 14px;border-radius:10px;background:var(--surface2);font-size:14px;font-weight:600;white-space:nowrap}
+.chip.on{background:var(--ink);color:var(--bg)}
+h2.sec{font-size:20px;margin:26px 0 12px;letter-spacing:-.01em;display:flex;align-items:center;gap:12px;justify-content:space-between}
+h2.sec:first-child{margin-top:0}
+h2.sec small{font-size:13px;color:var(--muted);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:26px 16px}
+.row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(240px,300px);gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
+.row>*{scroll-snap-align:start}
+.btn{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 16px;border-radius:999px;background:var(--surface2);font-weight:600;font-size:14px;white-space:nowrap}
+.btn:hover{background:color-mix(in srgb,var(--surface2) 70%,var(--ink) 10%)}
+.btn.pri{background:var(--accent);color:var(--accent-ink)}
+.btn svg{width:18px;height:18px}
+.more{display:flex;justify-content:center;margin:28px 0}
+.empty{color:var(--muted);text-align:center;padding:40px 16px}
+
+/* ---------- cards ---------- */
+.card{display:block}
+.th{position:relative;aspect-ratio:16/9;border-radius:var(--radius);overflow:hidden;background:var(--surface2)}
+.th img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s ease}
+.card:hover .th img,.cc:hover .th img{transform:scale(1.04)}
+.dur{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.8);color:#fff;font-size:12px;font-weight:600;padding:2px 6px;border-radius:6px;font-variant-numeric:tabular-nums}
+.dur.live{background:#e5354b}
+.pg{position:absolute;left:0;bottom:0;height:4px;background:var(--accent)}
+.mi{display:flex;gap:12px;margin-top:12px}
+.av{width:36px;height:36px;border-radius:50%;flex:none;background:var(--surface2);object-fit:cover}
+.mi h3{margin:0 0 4px;font-size:15.5px;line-height:1.35;font-weight:650;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mi p{margin:0;color:var(--muted);font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cc{display:grid;grid-template-columns:168px 1fr;gap:10px;padding:6px;border-radius:12px}
+.cc:hover{background:var(--surface)}
+.cc .th{border-radius:10px}
+.cc .mi{margin:0}
+.cc .mi h3{font-size:14px}
+.cc .mi p{font-size:12.5px}
+.cc.now{background:var(--surface2)}
+.skel .th,.skel .ln{background:linear-gradient(90deg,var(--surface) 0%,var(--surface2) 50%,var(--surface) 100%);background-size:200% 100%;animation:sh 1.2s infinite linear}
+.skel .ln{height:12px;border-radius:6px;margin-top:10px}
+@keyframes sh{to{background-position:-200% 0}}
+
+/* ---------- hero (no key) ---------- */
+.hero{position:relative;overflow:hidden;border-radius:24px;padding:clamp(26px,5vw,56px);background:radial-gradient(1200px 400px at 10% -20%,color-mix(in srgb,var(--accent) 35%,transparent),transparent 60%),radial-gradient(800px 400px at 110% 120%,color-mix(in srgb,var(--accent2) 35%,transparent),transparent 60%),var(--surface);border:1px solid var(--line);margin-bottom:10px}
+.hero h1{font-size:clamp(30px,5vw,50px);line-height:1.05;margin:0 0 12px;letter-spacing:-.03em;max-width:16ch}
+.hero p{color:var(--muted);max-width:60ch;margin:0 0 20px;font-size:16px}
+.hero .paste{display:flex;gap:8px;max-width:620px;flex-wrap:wrap}
+.hero .paste input{flex:1 1 260px;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);padding:0 14px;font-size:16px}
+.hero .paste .btn{height:46px}
+
+/* ---------- watch ---------- */
+.watch{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:24px;align-items:start}
+.watch.theater{grid-template-columns:minmax(0,1fr)}
+.watch.theater .wmain{max-width:none}
+@media (max-width:1050px){.watch{grid-template-columns:minmax(0,1fr)}}
+.slot{aspect-ratio:16/9;border-radius:var(--radius);background:#000}
+.watch.theater .slot{max-height:78vh;width:100%;margin:0 auto}
+.ctrls{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+.ctrls .cb{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:var(--surface);border:1px solid var(--line)}
+.ctrls .cb:hover{border-color:var(--accent)}
+.ctrls .cb svg{width:19px;height:19px}
+.ctrls .time{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px;margin:0 6px}
+.ctrls select{height:40px;border-radius:10px;border:1px solid var(--line);background:var(--surface);padding:0 8px;font-size:14px}
+.ctrls .grow{flex:1}
+.wt{font-size:clamp(19px,2.2vw,23px);line-height:1.3;margin:16px 0 12px;letter-spacing:-.01em}
+.wrow{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.chan{display:flex;gap:12px;align-items:center}
+.chan .av{width:42px;height:42px}
+.chan b{display:block;font-size:15.5px}
+.chan span{font-size:13px;color:var(--muted)}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.desc{margin-top:16px;background:var(--surface);border-radius:var(--radius);padding:14px 16px;font-size:14px;white-space:pre-wrap;word-break:break-word;cursor:pointer;position:relative}
+.desc b{display:block;margin-bottom:6px;white-space:normal}
+.desc.clip .dtxt{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.desc a{color:var(--accent2)}
+.desc .tog{color:var(--ink);font-weight:600;margin-top:6px;display:inline-block}
+.next h3{font-size:15px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center}
+.switch{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);font-weight:500}
+.switch i{width:38px;height:22px;border-radius:999px;background:var(--surface2);position:relative;transition:background .2s;border:1px solid var(--line)}
+.switch i:after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--muted);transition:transform .2s,background .2s}
+.switch.on i{background:var(--accent)}
+.switch.on i:after{transform:translateX(16px);background:var(--accent-ink)}
+.nextlist{display:flex;flex-direction:column;gap:2px}
+
+/* ---------- persistent player ---------- */
+#player{position:absolute;z-index:40;display:none;background:#000;border-radius:var(--radius);overflow:hidden}
+#player.docked,#player.mini{display:block}
+#player .pf{position:absolute;inset:0}
+#player.mini .pf{position:relative;inset:auto;aspect-ratio:16/9}
+#player iframe{width:100%;height:100%;border:0;display:block}
+#player.mini{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));width:min(380px,calc(100vw - 32px));box-shadow:var(--shadow);border:1px solid var(--line);background:var(--surface);animation:pop .25s ease}
+@media (max-width:600px){#player.mini{width:62vw}#player.mini .mbar [data-pa=next],#player.mini .mbar [data-pa=expand]{display:none}}
+@keyframes pop{from{transform:translateY(20px);opacity:0}}
+.mbar{display:none;align-items:center;gap:6px;padding:8px 8px 8px 12px}
+#player.mini .mbar{display:flex}
+.mbar .mt{flex:1;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.mbar button{width:34px;height:34px;border-radius:8px;display:grid;place-items:center}
+.mbar button:hover{background:var(--surface2)}
+.mbar svg{width:18px;height:18px}
+.pov{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:20px;background:rgba(5,6,9,.86);color:#fff;z-index:2}
+.pov.on{display:grid}
+.pov h4{margin:0 0 6px;font-size:17px}
+.pov p{margin:0 0 14px;color:#c4c9d3;font-size:14px;max-width:46ch}
+.pov .acts{justify-content:center}
+.pov .btn{background:rgba(255,255,255,.14);color:#fff}
+.pov .btn.pri{background:var(--accent);color:var(--accent-ink)}
+.ring{width:54px;height:54px;margin:0 auto 10px}
+.ring circle{fill:none;stroke-width:4}
+#player.mini .pov{font-size:12px;padding:10px}
+#player.mini .pov p{display:none}
+
+/* ---------- channel / library ---------- */
+.chead{display:flex;gap:18px;align-items:center;margin-bottom:24px;flex-wrap:wrap}
+.chead .av{width:84px;height:84px}
+.chead h1{margin:0;font-size:clamp(24px,3vw,32px);letter-spacing:-.02em}
+.chead p{margin:4px 0 0;color:var(--muted)}
+
+/* ---------- settings dialog ---------- */
+dialog{border:1px solid var(--line);border-radius:20px;background:var(--surface);color:var(--ink);padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 40px);box-shadow:var(--shadow)}
+dialog::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(4px)}
+.dlg{padding:22px;overflow:auto;max-height:calc(100vh - 40px)}
+.dlg h2{margin:0 0 4px;font-size:21px}
+.dlg .f{margin-top:16px}
+.dlg label.l{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
+.dlg input[type=text],.dlg input[type=password],.dlg select{width:100%;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);padding:0 12px;font-size:16px}
+.dlg .tw{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.dlg ol{padding-left:20px;color:var(--muted);font-size:14px;margin:8px 0 0}
+.dlg ol a{color:var(--accent2)}
+.dlg code{background:var(--bg2);padding:1px 5px;border-radius:5px;font-size:13px;word-break:break-all}
+.dlg .foot{display:flex;gap:8px;justify-content:flex-end;margin-top:20px;flex-wrap:wrap}
+.note{font-size:13px;color:var(--muted);margin-top:6px}
+.meter{height:6px;border-radius:99px;background:var(--bg2);overflow:hidden;margin-top:6px}
+.meter i{display:block;height:100%;background:var(--accent)}
+
+#toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:100;max-width:calc(100vw - 32px)}
+#toast.on{opacity:1;transform:translateX(-50%)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<header>
-  <div class="row between">
-    <h1>YouTube Embed Lab</h1>
-    <div class="row">
-      <button id="exportReport">Export full report (JSON)</button>
-      <select id="theme" title="Theme"><option value="">Auto theme</option><option value="light">Light</option><option value="dark">Dark</option></select>
-    </div>
-  </div>
-  <div class="row" style="margin-top:8px">
-    <input id="src" type="text" value="https://www.youtube.com/watch?v=M7lc1UVf-VE" placeholder="Video URL or 11-char ID (watch, youtu.be, shorts, embed, live, m.youtube)">
-    <button class="primary" id="runAll">Load all methods</button>
-    <button id="stopAll">Clear all</button>
-  </div>
-  <div class="muted small" id="parsed" style="margin-top:4px"></div>
-  <div id="fileWarn"></div>
-  <nav class="tabs">
-    <button data-tab="players" class="on">Players</button>
-    <button data-tab="network">Network diagnostics</button>
-    <button data-tab="bench">Benchmark</button>
-    <button data-tab="batch">Batch checker</button>
-    <button data-tab="meta">Metadata &amp; thumbnails</button>
-    <button data-tab="code">Embed code</button>
+
+<header class="top">
+  <a class="logo" href="#" aria-label="Vidra home">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2ee6c5"/><stop offset="1" stop-color="#5b8cff"/></linearGradient></defs><rect x="2" y="2" width="28" height="28" rx="9" fill="url(#lg)"/><path d="M12.5 10.5v11l9-5.5z" fill="#0b0c10"/></svg>
+    <span>Vidra</span>
+  </a>
+  <form class="sform" id="sform" role="search" autocomplete="off">
+    <input id="q" type="search" placeholder="Search, or paste a YouTube link" enterkeyhint="search" aria-label="Search">
+    <button class="go" aria-label="Search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+    <div class="sug" id="sug" role="listbox"></div>
+  </form>
+  <nav class="nav">
+    <a href="#" data-nav="home" aria-label="Home" title="Home"><svg class="i" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></a>
+    <a href="#lib" data-nav="lib" aria-label="Library" title="Library"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M10 8.5v5l4-2.5z"/></svg></a>
+    <button id="setBtn" aria-label="Settings" title="Settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </nav>
 </header>
 
-<main>
-<section>
+<main id="view"></main>
 
-<!-- ===================== PLAYERS ===================== -->
-<div class="tab on" id="tab-players">
-  <details class="panel" open>
-    <summary>Player parameters &amp; iframe attributes (applied to every method)</summary>
-    <div class="opts">
-      <label><input type="checkbox" data-p="autoplay"> autoplay</label>
-      <label><input type="checkbox" data-p="mute" checked> mute</label>
-      <label><input type="checkbox" data-p="controls" checked> controls</label>
-      <label><input type="checkbox" data-p="loop"> loop</label>
-      <label><input type="checkbox" data-p="playsinline" checked> playsinline</label>
-      <label><input type="checkbox" data-p="rel"> rel</label>
-      <label><input type="checkbox" data-p="fs" checked> fs</label>
-      <label><input type="checkbox" data-p="disablekb"> disablekb</label>
-      <label><input type="checkbox" data-p="cc_load_policy"> cc_load_policy</label>
-      <label><input type="checkbox" data-p="iv_load_policy3"> iv_load_policy=3</label>
-      <label><input type="checkbox" data-p="color_white"> color=white</label>
-      <label><input type="checkbox" data-p="origin" checked> origin= (JS API)</label>
-      <label>start <input type="number" data-p="start" min="0" placeholder="s"></label>
-      <label>end <input type="number" data-p="end" min="0" placeholder="s"></label>
-      <label>hl <input type="text" data-p="hl" placeholder="en" style="width:56px"></label>
-      <label>cc_lang_pref <input type="text" data-p="cc_lang_pref" placeholder="en" style="width:56px"></label>
-    </div>
-    <div class="opts" style="border-top:1px solid var(--line);padding-top:10px">
-      <label>referrerpolicy
-        <select id="refpol">
-          <option value="strict-origin-when-cross-origin">strict-origin-when-cross-origin</option>
-          <option value="">(browser default)</option>
-          <option value="origin">origin</option>
-          <option value="no-referrer">no-referrer (→ error 153)</option>
-          <option value="unsafe-url">unsafe-url</option>
-        </select></label>
-      <label><input type="checkbox" id="sandbox"> sandbox</label>
-      <label><input type="checkbox" id="lazy"> loading=lazy</label>
-      <label><input type="checkbox" id="credentialless"> credentialless</label>
-      <label><input type="checkbox" id="cacheBust"> cache-bust param</label>
-      <label><input type="checkbox" id="noAllow"> strip allow= (no autoplay/EME)</label>
-    </div>
-    <div class="opts" style="border-top:1px solid var(--line);padding-top:10px">
-      <label>playlist ID <input type="text" id="plId" placeholder="PL…" style="width:130px"></label>
-      <label>channel ID (live) <input type="text" id="chId" placeholder="UC…" style="width:130px"></label>
-    </div>
-    <div class="row" style="margin-top:10px">
-      <span class="muted small">Error presets:</span>
-      <button data-preset="notfound">Non-existent ID (→100/150)</button>
-      <button data-preset="badparam">Malformed ID (→2)</button>
-      <button data-preset="noref">no-referrer (→153)</button>
-      <button data-preset="reset">Reset to demo video</button>
-    </div>
-  </details>
-  <div class="grid" id="grid"></div>
-</div>
-
-<!-- ===================== NETWORK ===================== -->
-<div class="tab" id="tab-network">
-  <div class="panel">
-    <div class="row between"><h2>Host reachability</h2>
-      <div class="row"><label class="muted small">rounds <input type="number" id="probeRounds" value="3" min="1" max="10" style="width:56px"></label>
-      <button class="primary" id="probeRun">Probe all hosts</button></div></div>
-    <p class="muted small">Each host is hit with a <code>no-cors</code> fetch (cache disabled). An opaque response means the host is reachable; a TypeError usually means DNS/firewall/extension blocking. Timings are full round trips from this page.</p>
-    <div class="scroll"><table><thead><tr><th>host</th><th>role in YouTube playback</th><th>result</th><th class="num">min</th><th class="num">median</th><th class="num">max</th></tr></thead><tbody id="probeBody"></tbody></table></div>
-    <div id="probeVerdict" class="small" style="margin-top:8px"></div>
-  </div>
-
-  <div class="panel">
-    <h2>Resource hints</h2>
-    <p class="muted small">Warm up connections before an embed loads. Toggle on, clear players, then reload a method and compare its timing in the log.</p>
-    <div class="row">
-      <label class="muted small"><input type="checkbox" id="hintPreconnect"> preconnect to youtube / nocookie / ytimg / googlevideo</label>
-      <label class="muted small"><input type="checkbox" id="hintPrefetchApi"> preload iframe_api script</label>
-    </div>
-    <div id="hintState" class="muted small" style="margin-top:6px"></div>
-  </div>
-
-  <div class="panel">
-    <h2>Connection</h2>
-    <div class="kv" id="connKv"></div>
-  </div>
-
-  <div class="panel">
-    <div class="row between"><h2>Resource timing (what this page can see)</h2><button id="clearNet">Clear</button></div>
-    <p class="muted small">Cross-origin entries show zeros for phases unless the server sends <code>Timing-Allow-Origin</code>. Requests inside the YouTube iframe are invisible to this page; use DevTools → Network (or export a HAR) for those.</p>
-    <div class="scroll"><table><thead><tr><th>host / path</th><th>type</th><th>proto</th><th class="num">dns</th><th class="num">tcp</th><th class="num">tls</th><th class="num">ttfb</th><th class="num">total</th><th class="num">bytes</th></tr></thead><tbody id="net"></tbody></table></div>
+<div id="player" aria-label="Video player">
+  <div class="pf" id="pf"></div>
+  <div class="pov" id="pov"></div>
+  <div class="mbar">
+    <span class="mt" id="mt" title="Back to video"></span>
+    <button data-pa="toggle" aria-label="Play or pause"><svg class="i" viewBox="0 0 24 24" id="mplay"><path d="M7 4v16l13-8z"/></svg></button>
+    <button data-pa="next" aria-label="Next video"><svg class="i" viewBox="0 0 24 24"><path d="M5 4v16l11-8zM19 5v14"/></svg></button>
+    <button data-pa="expand" aria-label="Expand"><svg class="i" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button>
+    <button data-pa="close" aria-label="Close player"><svg class="i" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
   </div>
 </div>
 
-<!-- ===================== BENCHMARK ===================== -->
-<div class="tab" id="tab-bench">
-  <div class="panel">
-    <h2>Load-time benchmark</h2>
-    <p class="muted small">Runs each selected method N times in sequence, in one stage, and records time to iframe <code>load</code> and to player-ready (JS API / postMessage handshake). Uses the Players tab parameters. Tick “cache-bust param” there to make repeat runs less cached.</p>
-    <div class="opts" id="benchPick"></div>
-    <div class="row" style="margin-top:10px">
-      <label class="muted small">runs per method <input type="number" id="benchN" value="5" min="1" max="50" style="width:60px"></label>
-      <label class="muted small">timeout (s) <input type="number" id="benchTimeout" value="20" min="3" max="120" style="width:60px"></label>
-      <button class="primary" id="benchRun">Run benchmark</button>
-      <button id="benchStop">Stop</button>
-      <button id="benchCsv">Copy CSV</button>
-      <span id="benchProg" class="muted small"></span>
-    </div>
-    <div id="benchStage"></div>
-    <div class="chart" id="benchChart" style="margin-top:12px"></div>
-    <div class="scroll" style="margin-top:8px"><table><thead><tr><th>method</th><th class="num">runs</th><th class="num">ok</th><th class="num">min</th><th class="num">median</th><th class="num">p90</th><th class="num">max</th><th>metric</th></tr></thead><tbody id="benchBody"></tbody></table></div>
-  </div>
-  <div class="panel">
-    <h2>Concurrent load stress</h2>
-    <p class="muted small">Creates K iframes at once and measures when the first and last fire <code>load</code>. Shows how the browser and YouTube handle many players on one page.</p>
-    <div class="row">
-      <label class="muted small">K <input type="number" id="stressK" value="8" min="1" max="40" style="width:60px"></label>
-      <label class="muted small">host <select id="stressHost"><option value="https://www.youtube.com">youtube.com</option><option value="https://www.youtube-nocookie.com">youtube-nocookie.com</option></select></label>
-      <button class="primary" id="stressRun">Run stress</button>
-      <button id="stressClear">Clear</button>
-      <span id="stressOut" class="small"></span>
-    </div>
-    <div id="stressStage"></div>
-  </div>
-</div>
+<dialog id="settings">
+  <form class="dlg" method="dialog" id="setForm">
+    <h2>Settings</h2>
+    <div class="note">Everything here is saved only in this browser.</div>
 
-<!-- ===================== BATCH ===================== -->
-<div class="tab" id="tab-batch">
-  <div class="panel">
-    <h2>Batch embeddability checker</h2>
-    <p class="muted small">One URL or ID per line. Uses YouTube’s public oEmbed endpoint: <b>200</b> = embeddable, <b>401</b> = owner disabled embedding, <b>403</b> = private/restricted, <b>404</b> = not found/removed, <b>400</b> = bad input.</p>
-    <textarea id="batchIn" rows="7">M7lc1UVf-VE
-https://youtu.be/dQw4w9WgXcQ
-https://www.youtube.com/shorts/aqz-KE-bpKQ
-xxxxxxxxxxx</textarea>
-    <div class="row" style="margin-top:8px">
-      <label class="muted small">concurrency <input type="number" id="batchConc" value="4" min="1" max="10" style="width:56px"></label>
-      <button class="primary" id="batchRun">Check all</button>
-      <button id="batchCsv">Copy CSV</button>
-      <span id="batchProg" class="muted small"></span>
+    <div class="f">
+      <label class="l" for="sKey">YouTube Data API key</label>
+      <input id="sKey" type="password" placeholder="Paste your API key" autocomplete="off" spellcheck="false">
+      <div class="note" id="keyState"></div>
+      <details style="margin-top:8px">
+        <summary class="note" style="cursor:pointer">How to get a free key (5 minutes)</summary>
+        <ol>
+          <li>Open <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Google Cloud Console</a> and create a project.</li>
+          <li>Go to <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">YouTube Data API v3</a> and click <b>Enable</b>.</li>
+          <li>Open <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Credentials</a> → <b>Create credentials</b> → <b>API key</b>.</li>
+          <li>Edit the key: under <b>Website restrictions</b> add <code id="refHint"></code>, and under <b>API restrictions</b> pick YouTube Data API v3. That way the key only works from this site.</li>
+          <li>Paste it above. Free quota is 10,000 units a day (about 100 searches).</li>
+        </ol>
+      </details>
     </div>
-    <div class="scroll" style="margin-top:8px;max-height:500px"><table><thead><tr><th></th><th>id</th><th>status</th><th>verdict</th><th>title</th><th>channel</th><th class="num">ms</th><th></th></tr></thead><tbody id="batchBody"></tbody></table></div>
-  </div>
-</div>
 
-<!-- ===================== META ===================== -->
-<div class="tab" id="tab-meta">
-  <div class="panel">
-    <h2>oEmbed</h2>
-    <div class="row" style="margin-top:8px">
-      <button id="oembed">youtube.com/oembed</button>
-      <button id="noembed">noembed.com proxy</button>
+    <div class="f">
+      <label class="l">Quota used today (estimate)</label>
+      <div class="meter"><i id="qMeter" style="width:0"></i></div>
+      <div class="note" id="qText"></div>
     </div>
-    <pre id="oembedOut" class="muted">Result appears here.</pre>
-  </div>
-  <div class="panel">
-    <div class="row between"><h2>Thumbnail probe</h2><button class="primary" id="thumbsBtn">Probe all variants</button></div>
-    <p class="muted small">Missing sizes come back as a 120×90 grey placeholder (flagged), not a 404.</p>
-    <div class="thumbs" id="thumbs"></div>
-  </div>
-  <div class="panel">
-    <h2>Player-reported data</h2>
-    <p class="muted small">After any JS-API or raw-postMessage player is ready, this shows the full <code>initialDelivery</code> payload YouTube sent to the page (available quality levels, video data, options…).</p>
-    <pre id="deliveryOut" class="muted">No payload captured yet. Load the “Raw postMessage” method.</pre>
-  </div>
-</div>
 
-<!-- ===================== CODE ===================== -->
-<div class="tab" id="tab-code">
-  <div class="panel">
-    <div class="row between"><h2>Embed code generator</h2>
-      <div class="row"><select id="codePick"></select><button id="codeCopy">Copy</button></div></div>
-    <p class="muted small">Generated from the current video and the Players-tab settings.</p>
-    <pre id="codeOut" style="max-height:600px"></pre>
-  </div>
-</div>
-
-</section>
-
-<aside>
-  <div class="panel">
-    <div class="row between">
-      <h2>Event log</h2>
-      <div class="row">
-        <select id="logFilter"><option value="">All</option></select>
-        <button id="copyLog">Copy</button>
-        <button id="clearLog">Clear</button>
-      </div>
+    <div class="f">
+      <label class="l" for="sRegion">Region for trending</label>
+      <select id="sRegion"></select>
     </div>
-    <label class="muted small"><input type="checkbox" id="verbose"> verbose postMessage traffic</label>
-    <div id="log"></div>
-  </div>
-</aside>
-</main>
+    <div class="f">
+      <label class="l" for="sSafe">SafeSearch</label>
+      <select id="sSafe"><option value="none">Off</option><option value="moderate">Moderate</option><option value="strict">Strict</option></select>
+    </div>
+    <div class="f">
+      <div class="tw"><span>Autoplay next video</span><button type="button" class="switch" data-set="autoNext"><i></i></button></div>
+      <div class="tw"><span>Start videos muted</span><button type="button" class="switch" data-set="startMuted"><i></i></button></div>
+      <div class="tw"><span>Resume where I left off</span><button type="button" class="switch" data-set="resume"><i></i></button></div>
+      <div class="tw"><span>Light theme</span><button type="button" class="switch" data-set="light"><i></i></button></div>
+    </div>
+    <div class="f">
+      <label class="l">Keyboard</label>
+      <div class="note"><code>/</code> search · <code>k</code> or <code>space</code> play/pause · <code>j</code>/<code>l</code> −/+10s · <code>m</code> mute · <code>t</code> theater · <code>i</code> mini player · <code>n</code> next</div>
+    </div>
+    <div class="foot">
+      <button type="button" class="btn" id="clearData">Clear history &amp; cache</button>
+      <button type="button" class="btn pri" id="saveSet">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" role="status"></div>
 
 <script>
-(() => {
+{
 'use strict';
-const $ = s => document.querySelector(s);
-const $$ = s => [...document.querySelectorAll(s)];
-const T0 = performance.now();
-const now = () => performance.now();
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const median = a => { if (!a.length) return null; const s=[...a].sort((x,y)=>x-y), m=s.length>>1; return s.length%2 ? s[m] : (s[m-1]+s[m])/2; };
-const pct = (a,p) => { if (!a.length) return null; const s=[...a].sort((x,y)=>x-y); return s[Math.min(s.length-1, Math.ceil(p*s.length)-1)]; };
-const f0 = v => v == null ? '—' : Math.round(v);
+/* ============================== basics ============================== */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const NC = 'https://www.youtube-nocookie.com';
+const API = 'https://www.googleapis.com/youtube/v3/';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dec = s => { const t = document.createElement('textarea'); t.innerHTML = s ?? ''; return t.value; };
+const ls = {
+  get(k, d) { try { const v = localStorage.getItem('vd.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('vd.' + k, JSON.stringify(v)); } catch {} },
+};
+const ICON = {
+  play: '<path d="M7 4v16l13-8z"/>', pause: '<path d="M7 4h3v16H7zM14 4h3v16h-3z"/>',
+  back: '<path d="M11 5 4 12l7 7M4 12h16"/>', rew: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><text x="12" y="15.5" font-size="7" text-anchor="middle" fill="currentColor" stroke="none" font-weight="700">10</text>',
+  fwd: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/><text x="12" y="15.5" font-size="7" text-anchor="middle" fill="currentColor" stroke="none" font-weight="700">10</text>',
+  next: '<path d="M5 4v16l11-8zM19 5v14"/>', vol: '<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>',
+  mute: '<path d="M11 5 6 9H3v6h3l5 4z"/><path d="m22 9-6 6M16 9l6 6"/>', theater: '<rect x="2" y="6" width="20" height="12" rx="2"/>',
+  mini: '<rect x="3" y="4" width="18" height="16" rx="2"/><rect x="11" y="12" width="8" height="6" rx="1" fill="currentColor"/>',
+  later: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', check: '<path d="m5 12 5 5L20 7"/>',
+  share: '<path d="M4 12v8h16v-8M12 3v13M7 8l5-5 5 5"/>', ext: '<path d="M14 3h7v7M21 3l-9 9M19 14v6H5V5h6"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+};
+const ic = n => `<svg class="i" viewBox="0 0 24 24">${ICON[n]}</svg>`;
+let toastT;
+function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
 
-/* ---------- theme & tabs ---------- */
-$('#theme').onchange = e => { e.target.value ? document.documentElement.dataset.theme = e.target.value : delete document.documentElement.dataset.theme; };
-$$('nav.tabs button').forEach(b => b.onclick = () => {
-  $$('nav.tabs button').forEach(x => x.classList.toggle('on', x === b));
-  $$('.tab').forEach(t => t.classList.toggle('on', t.id === 'tab-' + b.dataset.tab));
-  if (b.dataset.tab === 'code') renderCode();
-});
+/* ============================== settings ============================== */
+const S = Object.assign({key: '', region: 'US', safe: 'moderate', autoNext: true, startMuted: false, resume: true, light: false, theater: false}, ls.get('settings', {}));
+const saveS = () => ls.set('settings', S);
+const applyTheme = () => { document.documentElement.dataset.theme = S.light ? 'light' : 'dark'; $('meta[name=theme-color]').content = S.light ? '#f6f7fa' : '#0b0c10'; };
+applyTheme();
+const REGIONS = [['US','United States'],['GB','United Kingdom'],['CA','Canada'],['AU','Australia'],['IE','Ireland'],['NZ','New Zealand'],['IN','India'],['DE','Germany'],['FR','France'],['ES','Spain'],['IT','Italy'],['NL','Netherlands'],['BR','Brazil'],['MX','Mexico'],['JP','Japan'],['KR','South Korea'],['PH','Philippines'],['ZA','South Africa']];
+$('#sRegion').innerHTML = REGIONS.map(([c, n]) => `<option value="${c}">${n}</option>`).join('');
+$('#refHint').textContent = location.origin + '/*';
 
-/* ---------- logging ---------- */
-const LOG = [];
-const ERR = {2:'Invalid parameter (bad video ID?)',5:'HTML5 player error',100:'Video not found / private / removed',
-  101:'Owner disallows embedding',150:'Embedding not allowed — owner disabled it, or (current YouTube behaviour) the video does not exist',152:'Embedding restricted',153:'Missing Referer / embedder identity — check referrerpolicy and http(s) origin'};
-const STATE = {'-1':'unstarted',0:'ended',1:'playing',2:'paused',3:'buffering',5:'cued'};
-function log(method, msg, cls = '', data) {
-  const e = {t: Math.round(now() - T0), method, msg, cls, data};
-  LOG.push(e);
-  const f = $('#logFilter').value;
-  if (!f || f === method) render(e);
+/* ============================== quota tracking ============================== */
+const COST = {search: 100, videos: 1, channels: 1};
+function quota(add = 0) {
+  const day = new Date().toLocaleDateString('en-CA', {timeZone: 'America/Los_Angeles'}); // YouTube quota resets at midnight Pacific
+  const q = ls.get('quota', {day, used: 0});
+  if (q.day !== day) { q.day = day; q.used = 0; }
+  q.used += add; ls.set('quota', q); return q.used;
 }
-function render(e) {
-  const d = document.createElement('div');
-  d.innerHTML = `<span class="t">+${e.t}ms</span> <span class="m">[${esc(e.method)}]</span> <span class="${e.cls}"></span>`;
-  let s = e.data === undefined ? '' : ' ' + JSON.stringify(e.data);
-  if (s.length > 600) s = s.slice(0, 600) + '…';
-  d.lastChild.textContent = e.msg + s;
-  const box = $('#log'); box.appendChild(d);
-  if (box.children.length > 1500) box.firstChild.remove();
-  box.scrollTop = box.scrollHeight;
-}
-$('#clearLog').onclick = () => { LOG.length = 0; $('#log').innerHTML = ''; };
-$('#copyLog').onclick = () => copy(JSON.stringify(LOG, null, 2), 'Log');
-$('#logFilter').onchange = () => { $('#log').innerHTML = ''; LOG.filter(e => !$('#logFilter').value || e.method === $('#logFilter').value).slice(-1500).forEach(render); };
-async function copy(text, what) {
-  try { await navigator.clipboard.writeText(text); log('lab', `${what} copied to clipboard`, 'okk'); }
-  catch (e) { log('lab', `Clipboard blocked (${e.name}); printed to console instead`, 'wrn'); console.log(text); }
-}
-addEventListener('online', () => log('net', 'browser went ONLINE', 'okk'));
-addEventListener('offline', () => log('net', 'browser went OFFLINE', 'err'));
-addEventListener('securitypolicyviolation', e => log('net', `CSP violation: ${e.violatedDirective} blocked ${e.blockedURI}`, 'err'));
 
-/* ---------- input parsing ---------- */
-function parse(input) {
-  input = input.trim();
-  let id = null, list = null, t = null;
-  if (/^[\w-]{11}$/.test(input)) id = input;
-  else try {
+/* ============================== YouTube Data API ============================== */
+const CACHE = new Map(Object.entries(ls.get('cache', {})));
+function cachePut(k, v, ttl) {
+  CACHE.set(k, {v, exp: Date.now() + ttl});
+  const live = [...CACHE.entries()].filter(([, x]) => x.exp > Date.now()).slice(-80);
+  ls.set('cache', Object.fromEntries(live));
+}
+class KeyMissing extends Error {}
+async function yt(ep, params, ttl = 30 * 60e3) {
+  if (!S.key) throw new KeyMissing('no key');
+  const p = new URLSearchParams(Object.entries(params).filter(([, v]) => v != null && v !== ''));
+  p.sort();
+  const ck = ep + '?' + p;
+  const hit = CACHE.get(ck);
+  if (hit && hit.exp > Date.now()) return hit.v;
+  p.set('key', S.key);
+  const r = await fetch(API + ep + '?' + p);
+  quota(COST[ep] || 1);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const reason = j.error?.errors?.[0]?.reason || '';
+    const e = new Error(reason === 'quotaExceeded' ? 'Daily API quota used up — resets at midnight Pacific time.' : reason === 'keyInvalid' || r.status === 400 && /key/i.test(j.error?.message) ? 'That API key is not valid.' : reason === 'forbidden' || r.status === 403 ? (j.error?.message || 'Request refused (check the key’s website restriction).') : (j.error?.message || 'HTTP ' + r.status));
+    e.reason = reason; throw e;
+  }
+  cachePut(ck, j, ttl);
+  return j;
+}
+const ITEMS = new Map();          // id -> normalized item
+const AV = new Map(Object.entries(ls.get('avatars', {})));
+function fromSearch(x) {
+  const s = x.snippet;
+  return remember({id: x.id.videoId, title: dec(s.title), channel: dec(s.channelTitle), channelId: s.channelId, published: s.publishedAt, live: s.liveBroadcastContent});
+}
+function fromVideo(x) {
+  const s = x.snippet || {}, c = x.contentDetails || {}, st = x.statistics || {};
+  return remember({id: x.id, title: s.title, channel: s.channelTitle, channelId: s.channelId, published: s.publishedAt, desc: s.description,
+    live: s.liveBroadcastContent, dur: isoDur(c.duration), views: st.viewCount != null ? +st.viewCount : null, likes: st.likeCount != null ? +st.likeCount : null});
+}
+function remember(it) { const old = ITEMS.get(it.id) || {}; for (const k in it) if (it[k] == null || it[k] === '') delete it[k]; const m = Object.assign(old, it); ITEMS.set(it.id, m); return m; }
+async function enrich(items) {
+  const need = items.filter(i => i.dur == null).map(i => i.id);
+  for (let i = 0; i < need.length; i += 50) {
+    const j = await yt('videos', {part: 'snippet,contentDetails,statistics', id: need.slice(i, i + 50).join(','), maxResults: 50});
+    j.items.forEach(fromVideo);
+  }
+  const chans = [...new Set(items.map(i => i.channelId).filter(c => c && !AV.has(c)))];
+  for (let i = 0; i < chans.length; i += 50) {
+    try {
+      const j = await yt('channels', {part: 'snippet', id: chans.slice(i, i + 50).join(','), maxResults: 50}, 24 * 3600e3);
+      j.items.forEach(c => AV.set(c.id, c.snippet.thumbnails?.default?.url || ''));
+      ls.set('avatars', Object.fromEntries([...AV].slice(-400)));
+    } catch {}
+  }
+  return items.map(i => ITEMS.get(i.id) || i);
+}
+
+/* ============================== formatting ============================== */
+function isoDur(s) {
+  if (!s) return null;
+  const m = s.match(/P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+  return m ? (+m[1] || 0) * 86400 + (+m[2] || 0) * 3600 + (+m[3] || 0) * 60 + (+m[4] || 0) : null;
+}
+function clock(t) {
+  t = Math.max(0, Math.floor(t || 0));
+  const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60;
+  return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0');
+}
+const compact = new Intl.NumberFormat('en', {notation: 'compact', maximumFractionDigits: 1});
+const views = n => n == null ? '' : compact.format(n) + ' views';
+const rtf = new Intl.RelativeTimeFormat('en', {numeric: 'auto'});
+function ago(iso) {
+  if (!iso) return '';
+  const d = (new Date(iso) - Date.now()) / 1000;
+  const u = [[60, 'second'], [3600, 'minute'], [86400, 'hour'], [604800, 'day'], [2629800, 'week'], [31557600, 'month'], [Infinity, 'year']];
+  const div = [1, 60, 3600, 86400, 604800, 2629800, 31557600];
+  for (let i = 0; i < u.length; i++) if (Math.abs(d) < u[i][0]) return rtf.format(Math.round(d / div[i]), u[i][1]);
+}
+const thumb = (id, q = 'mqdefault') => `https://i.ytimg.com/vi/${encodeURIComponent(id)}/${q}.jpg`;
+function parseVideo(input) {
+  input = (input || '').trim();
+  if (/^[\w-]{11}$/.test(input)) return null; // bare words could be searches; only treat URLs as links
+  try {
     const u = new URL(/^https?:/i.test(input) ? input : 'https://' + input);
-    list = u.searchParams.get('list');
-    t = u.searchParams.get('t') || u.searchParams.get('start');
-    if (u.hostname.endsWith('youtu.be')) id = u.pathname.slice(1, 12);
-    else if (u.searchParams.get('v')) id = u.searchParams.get('v').slice(0, 11);
-    else { const m = u.pathname.match(/\/(?:embed|shorts|live|v|e)\/([\w-]{11})/); if (m) id = m[1]; }
-  } catch {}
-  if (t) { const m = String(t).match(/(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?/); t = m ? (+(m[1]||0))*3600 + (+(m[2]||0))*60 + (+(m[3]||0)) : null; }
-  if (id && !/^[\w-]{11}$/.test(id)) id = null;
-  return {id, list, t: t || null};
+    if (!/(^|\.)(youtube\.com|youtube-nocookie\.com|youtu\.be)$/.test(u.hostname)) return null;
+    let id = u.hostname.endsWith('youtu.be') ? u.pathname.slice(1, 12) : u.searchParams.get('v') || (u.pathname.match(/\/(?:embed|shorts|live|v)\/([\w-]{11})/) || [])[1];
+    if (!id || !/^[\w-]{11}$/.test(id)) return null;
+    const t = u.searchParams.get('t') || u.searchParams.get('start');
+    let secs = 0;
+    if (t) { const m = t.match(/(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?/); secs = m ? (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0) : 0; }
+    return {id, t: secs};
+  } catch { return null; }
 }
-let cur = {}, idOverride = null;
-function refreshParsed() {
-  cur = parse($('#src').value);
-  if (idOverride) cur.id = idOverride;
-  $('#parsed').textContent = cur.id ? `video ${cur.id}${cur.list ? ' · playlist ' + cur.list : ''}${cur.t ? ' · start ' + cur.t + 's' : ''}` : 'No video ID found in that input.';
-}
-$('#src').addEventListener('input', () => { idOverride = null; refreshParsed(); });
-refreshParsed();
 
-/* ---------- params ---------- */
-function params(extra = {}) {
-  const p = {};
-  $$('[data-p]').forEach(el => {
-    const k = el.dataset.p;
-    if (el.type === 'checkbox') {
-      if (k === 'iv_load_policy3') { if (el.checked) p.iv_load_policy = 3; return; }
-      if (k === 'color_white') { if (el.checked) p.color = 'white'; return; }
-      if (k === 'origin') return;
-      p[k] = el.checked ? 1 : 0;
-    } else if (el.value) p[k] = el.value;
-  });
-  if (!p.start && cur.t) p.start = cur.t;
-  if (p.loop) p.playlist = cur.id;
-  if (cur.list) p.list = cur.list;
-  if ($('#cacheBust').checked) p._lab = Math.random().toString(36).slice(2, 8);
-  Object.assign(p, extra);
-  if (p.enablejsapi && $('[data-p=origin]').checked && location.origin.startsWith('http')) p.origin = location.origin;
-  return p;
+/* ============================== library state ============================== */
+const HIST = () => ls.get('hist', {});
+const LATER = () => ls.get('later', []);
+function histPut(id, patch) {
+  const h = HIST(); h[id] = Object.assign(h[id] || {id}, patch, {at: Date.now()});
+  const ids = Object.values(h).sort((a, b) => b.at - a.at).slice(0, 300).map(x => x.id);
+  ls.set('hist', Object.fromEntries(ids.map(i => [i, h[i]])));
 }
-const qs = p => new URLSearchParams(Object.entries(p).filter(([, v]) => v !== undefined && v !== '' && v !== null)).toString();
-const ALLOW = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen';
-function makeIframe(src, title) {
+function snapshot(id) {
+  const it = ITEMS.get(id) || {};
+  return {id, title: it.title, channel: it.channel, channelId: it.channelId, dur: it.dur, views: it.views, published: it.published};
+}
+function toggleLater(id) {
+  let l = LATER(); const on = l.some(x => x.id === id);
+  l = on ? l.filter(x => x.id !== id) : [snapshot(id), ...l];
+  ls.set('later', l); toast(on ? 'Removed from Watch later' : 'Saved to Watch later'); return !on;
+}
+
+/* ============================== cards ============================== */
+const LISTS = {};
+let listSeq = 0;
+function regList(items) { const k = 'l' + (++listSeq); LISTS[k] = items; return k; }
+function card(it, list, compactCard = false, now = false) {
+  const h = HIST()[it.id];
+  const d = it.dur || h?.dur;
+  const prog = h && d && h.t > 5 ? Math.min(100, h.t / d * 100) : 0;
+  const av = AV.get(it.channelId);
+  const meta = [views(it.views), ago(it.published)].filter(Boolean).join(' · ');
+  return `<a class="${compactCard ? 'cc' : 'card'}${now ? ' now' : ''}" href="#v=${encodeURIComponent(it.id)}" data-id="${esc(it.id)}" data-list="${list}">
+    <div class="th"><img loading="lazy" src="${esc(thumb(it.id))}" alt="">${it.live === 'live' ? '<span class="dur live">LIVE</span>' : d ? `<span class="dur">${clock(d)}</span>` : ''}${prog ? `<i class="pg" style="width:${prog.toFixed(1)}%"></i>` : ''}</div>
+    <div class="mi">${!compactCard ? (av ? `<img class="av" src="${esc(av)}" alt="" loading="lazy">` : '<span class="av"></span>') : ''}
+      <div><h3>${esc(it.title || 'Untitled video')}</h3><p>${esc(it.channel || '')}</p>${meta ? `<p>${esc(meta)}</p>` : ''}</div></div></a>`;
+}
+const skeleton = n => Array.from({length: n}, () => '<div class="card skel"><div class="th"></div><div class="ln" style="width:85%"></div><div class="ln" style="width:55%"></div></div>').join('');
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[data-id]');
+  if (a && LISTS[a.dataset.list]) CTX = LISTS[a.dataset.list];
+});
+
+/* ============================== player (raw postMessage, nocookie) ============================== */
+const PL = {vid: null, frame: null, ready: false, info: {}, state: -1, lt: null};
+let CTX = [];          // the list the current video was opened from (drives "Up next")
+let nextTimer = null;
+function plLoad(id, start = 0) {
+  cancelNext();
+  $('#pov').classList.remove('on');
+  const p = new URLSearchParams({enablejsapi: 1, autoplay: 1, playsinline: 1, rel: 0, iv_load_policy: 3, origin: location.origin, widget_referrer: location.href});
+  if (start > 0) p.set('start', Math.floor(start));
+  if (S.startMuted) p.set('mute', 1);
   const f = document.createElement('iframe');
-  f.title = title;
-  if (!$('#noAllow').checked) f.allow = ALLOW;
+  f.title = 'Video player';
+  f.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen';
   f.allowFullscreen = true;
-  const rp = $('#refpol').value; if (rp) f.referrerPolicy = rp;
-  if ($('#sandbox').checked) f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox');
-  if ($('#lazy').checked) f.loading = 'lazy';
-  if ($('#credentialless').checked) f.setAttribute('credentialless', '');
-  f.src = src;
-  return f;
-}
-
-/* ---------- postMessage tap ---------- */
-const bySource = new Map();
-let lastDelivery = null;
-addEventListener('message', ev => {
-  let host = ''; try { host = new URL(ev.origin).hostname; } catch {}
-  if (!/(^|\.)youtube(-nocookie)?\.com$/.test(host)) return;
-  const c = bySource.get(ev.source);
-  let data = ev.data; try { if (typeof data === 'string') data = JSON.parse(data); } catch {}
-  if (data && data.event === 'initialDelivery') { lastDelivery = {from: c ? c.key : '?', at: new Date().toISOString(), info: data.info}; $('#deliveryOut').textContent = JSON.stringify(lastDelivery, null, 2); }
-  if (c) { c.msgs = (c.msgs || 0) + 1; c.onMessage && c.onMessage(data); c.updateMetrics(); }
-  if ($('#verbose').checked) log(c ? c.key : 'frame?', `← ${ev.origin}`, '', data);
-});
-
-/* ---------- IFrame API loader ---------- */
-let apiPromise;
-function loadAPI() {
-  if (window.YT && window.YT.Player) return Promise.resolve(window.YT);
-  if (apiPromise) return apiPromise;
-  const t = now();
-  log('lab', 'loading https://www.youtube.com/iframe_api');
-  apiPromise = new Promise((res, rej) => {
-    const prev = window.onYouTubeIframeAPIReady;
-    window.onYouTubeIframeAPIReady = () => { prev && prev(); log('lab', `IFrame API ready in ${Math.round(now() - t)}ms`, 'okk'); res(window.YT); };
-    const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.async = true;
-    s.onerror = () => { log('lab', 'iframe_api failed to load (blocked by extension, DNS or firewall?)', 'err'); apiPromise = null; rej(new Error('iframe_api blocked')); };
-    document.head.appendChild(s);
+  f.referrerPolicy = 'strict-origin-when-cross-origin';
+  f.src = `${NC}/embed/${encodeURIComponent(id)}?${p}`;
+  $('#pf').replaceChildren(f);
+  Object.assign(PL, {vid: id, frame: f, ready: false, info: {}, state: -1});
+  clearInterval(PL.lt);
+  f.addEventListener('load', () => {
+    let n = 0;
+    const hello = () => post({event: 'listening'});
+    hello();
+    PL.lt = setInterval(() => { if (PL.ready || ++n > 40) return clearInterval(PL.lt); hello(); }, 250);
   });
-  return apiPromise;
+  const it = ITEMS.get(id);
+  histPut(id, Object.assign(snapshot(id), {t: start || HIST()[id]?.t || 0}));
+  $('#mt').textContent = it?.title || 'Now playing';
+  document.title = (it?.title ? it.title + ' · ' : '') + 'Vidra';
+  placePlayer();
 }
-
-/* ---------- web component (Shadow DOM) ---------- */
-customElements.define('yt-lab-embed', class extends HTMLElement {
-  connectedCallback() {
-    if (this.shadowRoot) return;
-    const r = this.attachShadow({mode: 'open'});
-    r.innerHTML = '<style>:host{display:block;position:relative}iframe{position:absolute;inset:0;width:100%;height:100%;border:0}</style>';
+function post(o) { try { PL.frame?.contentWindow?.postMessage(JSON.stringify(Object.assign({id: 1, channel: 'widget'}, o)), NC); } catch {} }
+function cmd(func, ...args) { post({event: 'command', func, args}); }
+const playing = () => PL.state === 1 || PL.state === 3;
+function togglePlay() { playing() ? cmd('pauseVideo') : cmd('playVideo'); }
+function seekBy(d) { cmd('seekTo', Math.max(0, (PL.info.currentTime || 0) + d), true); }
+addEventListener('message', e => {
+  if (e.origin !== NC || !PL.frame || e.source !== PL.frame.contentWindow) return;
+  let d; try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch { return; }
+  if (!d || typeof d !== 'object') return;
+  if (d.event === 'onReady' || d.event === 'initialDelivery') PL.ready = true;
+  if (d.info && typeof d.info === 'object') Object.assign(PL.info, d.info);
+  if (d.event === 'onStateChange') setState(d.info);
+  else if (d.info && d.info.playerState != null && d.info.playerState !== PL.state) setState(d.info.playerState);
+  if (d.event === 'onError') playerError(d.info);
+  const vd = PL.info.videoData;
+  if (vd && vd.title && vd.video_id === PL.vid) {
+    const it = ITEMS.get(PL.vid);
+    if (!it || !it.title) { remember({id: PL.vid, title: vd.title, channel: vd.author}); histPut(PL.vid, {title: vd.title, channel: vd.author}); fillWatchMeta(); }
   }
-  mount(f) { this.shadowRoot.appendChild(f); }
+  if (PL.info.duration && PL.vid) { const it = ITEMS.get(PL.vid); if (it && !it.dur) it.dur = PL.info.duration; }
+  updateControls();
 });
-
-/* ---------- method definitions ---------- */
-const YT_ = 'https://www.youtube.com', NC_ = 'https://www.youtube-nocookie.com';
-const METHODS = [
-  {key:'embed', name:'Standard embed', tag:'iframe', desc:'Plain iframe to youtube.com/embed — what Share → Embed gives you.', bench:'iframeLoad', run: c => iframeRun(c, YT_)},
-  {key:'nocookie', name:'Privacy-enhanced', tag:'iframe', desc:'youtube-nocookie.com/embed — no YouTube cookies until playback.', bench:'iframeLoad', run: c => iframeRun(c, NC_)},
-  {key:'api', name:'JS API · wrap iframe', tag:'YT.Player', desc:'Our own iframe (enablejsapi=1) handed to YT.Player. Full events + control.', bench:'ready', api:true, run: c => apiWrapRun(c, YT_)},
-  {key:'apiNc', name:'JS API · wrap nocookie', tag:'YT.Player', desc:'Same, but the iframe points at youtube-nocookie.com.', bench:'ready', api:true, run: c => apiWrapRun(c, NC_)},
-  {key:'apiDiv', name:'JS API · API-built iframe', tag:'YT.Player', desc:'YT.Player builds the iframe itself from a <div> (videoId + playerVars + host option).', bench:'ready', api:true, run: c => apiDivRun(c, NC_)},
-  {key:'raw', name:'Raw postMessage · youtube', tag:'no script', desc:'No iframe_api script — hand-rolled widget protocol over postMessage.', bench:'ready', api:true, run: c => rawRun(c, YT_)},
-  {key:'rawNc', name:'Raw postMessage · nocookie', tag:'no script', desc:'Same wire protocol against youtube-nocookie.com.', bench:'ready', api:true, run: c => rawRun(c, NC_)},
-  {key:'shadow', name:'Shadow DOM web component', tag:'custom element', desc:'<yt-lab-embed> with the iframe inside a shadow root — tests encapsulation.', bench:'iframeLoad', run: shadowRun},
-  {key:'facade', name:'Click-to-load facade', tag:'lite', desc:'Thumbnail only; the nocookie iframe is created on click. Zero YouTube JS until interaction.', run: facadeRun},
-  {key:'slides', name:'Slides-style click-to-play', tag:'lite + YT.Player', desc:'Same pattern Google Slides uses: still thumbnail, then on click a youtube.com embed driven by the JS API with autoplay and rel=0.', api:true, run: slidesRun},
-  {key:'srcdoc', name:'srcdoc lite iframe', tag:'lite', desc:'iframe srcdoc with a thumbnail link that navigates the same frame to the embed on click.', run: srcdocRun},
-  {key:'lazyIO', name:'IntersectionObserver lazy', tag:'lazy', desc:'Inserts the iframe only when the card scrolls ≥50% into view.', run: lazyRun},
-  {key:'fallback', name:'Auto-fallback chain', tag:'resilient', desc:'Probes youtube.com → youtube-nocookie.com → falls back to a facade linking to the watch page.', run: fallbackRun},
-  {key:'playlist', name:'Playlist / live stream', tag:'special', desc:'embed/videoseries?list= or embed/live_stream?channel= from the playlist/channel fields.', run: playlistRun},
-  {key:'popup', name:'Popup window', tag:'window', desc:'Opens the embed URL as a top-level popup — a top-level embed has no embedder, so expect restrictions.', run: popupRun},
-];
-const MAP = Object.fromEntries(METHODS.map(m => [m.key, m]));
-METHODS.forEach(m => $('#logFilter').add(new Option(m.name, m.key)));
-['lab', 'net', 'bench', 'batch', 'frame?'].forEach(k => $('#logFilter').add(new Option(k, k)));
-
-/* ---------- context (a card, or a headless bench slot) ---------- */
-function makeCtx(m, stage, ui) {
-  const c = Object.assign(Object.create(m), {stage, ui, m: {}, msgs: 0, timers: []});
-  c.L = (msg, cls, data) => { if (!c.quiet) log(m.key, msg, cls, data); };
-  c.status = (txt, cls = '') => { if (ui) { ui.pill.textContent = txt; ui.pill.className = 'pill ' + cls; } };
-  c.updateMetrics = () => {
-    if (!ui) return;
-    const x = c.m, p = [];
-    if (x.probe) p.push(x.probe);
-    if (x.thumb != null) p.push(`thumb ${x.thumb}ms`);
-    if (x.iframeLoad != null) p.push(`iframe load ${x.iframeLoad}ms`);
-    if (x.ready != null) p.push(`ready ${x.ready}ms`);
-    if (x.firstPlay != null) p.push(`first play ${x.firstPlay}ms`);
-    if (x.state != null) p.push(`state ${STATE[x.state] ?? x.state}`);
-    if (x.time != null) p.push(`t=${(+x.time).toFixed(1)}s`);
-    if (x.dur != null) p.push(`dur ${Math.round(x.dur)}s`);
-    if (x.loaded != null) p.push(`buffered ${(x.loaded * 100).toFixed(0)}%`);
-    if (x.quality) p.push(`q ${x.quality}`);
-    if (x.vol != null) p.push(`vol ${x.vol}${x.muted ? ' (muted)' : ''}`);
-    if (c.msgs) p.push(`msgs ${c.msgs}`);
-    if (x.err != null) p.push(`ERROR ${x.err}`);
-    ui.metrics.textContent = p.join(' · ') || '—';
-  };
-  c.since = () => Math.round(now() - c.t0);
-  c.setUrl = u => { c.url = u; if (ui) ui.url.textContent = u; };
-  c.clear = () => {
-    c.timers.forEach(t => { clearInterval(t); clearTimeout(t); }); c.timers = [];
-    c.io && c.io.disconnect(); c.io = null;
-    if (c.player && c.player.destroy) try { c.player.destroy(); } catch {}
-    for (const [w, x] of bySource) if (x === c) bySource.delete(w);
-    if (c.popup && !c.popup.closed) try { c.popup.close(); } catch {}
-    c.player = c.frame = c.popup = c.command = c.onMessage = null; c.m = {}; c.msgs = 0; c.url = '';
-    c.stage.innerHTML = ui ? '<div class="empty">not loaded</div>' : '';
-    if (ui) ui.url.textContent = '';
-    c.status('idle'); c.updateMetrics();
-  };
-  c.start = () => {
-    if (!cur.id && !['playlist'].includes(m.key)) { c.L('No video ID', 'err'); return; }
-    c.clear(); c.t0 = now(); c.status('loading…', 'warn'); c.L('start'); m.run(c);
-  };
-  return c;
+function setState(s) {
+  PL.state = s;
+  if (s === 0) onEnded();
+  updateControls();
 }
+setInterval(() => {
+  if (PL.vid && PL.info.currentTime > 0) histPut(PL.vid, {t: PL.info.currentTime, dur: PL.info.duration || ITEMS.get(PL.vid)?.dur});
+}, 4000);
 
-const cards = {};
-METHODS.forEach(m => {
-  const el = document.createElement('div'); el.className = 'card';
-  el.innerHTML = `<div class="hd"><div><h2></h2><div class="desc"></div></div><span class="pill">idle</span></div>
-    <div class="stage"><div class="empty">not loaded</div></div>
-    <div class="metrics"></div>
-    <div class="ft"><button class="primary go">Load</button><button class="clr">Clear</button>
-      ${m.api ? '<button data-c="playVideo">Play</button><button data-c="pauseVideo">Pause</button><button data-c="mute">Mute</button><button data-c="unMute">Unmute</button><button data-c="seek30">+30s</button><button data-c="rate2">2×</button><button data-c="info">Dump</button>' : ''}
-      <button class="pop">Open URL</button></div>
-    <div class="url"></div>`;
-  el.querySelector('h2').innerHTML = esc(m.name) + `<span class="tag">${esc(m.tag)}</span>`;
-  el.querySelector('.desc').textContent = m.desc;
-  $('#grid').appendChild(el);
-  const ui = {pill: el.querySelector('.pill'), metrics: el.querySelector('.metrics'), url: el.querySelector('.url')};
-  const c = cards[m.key] = makeCtx(m, el.querySelector('.stage'), ui);
-  c.el = el;
-  el.querySelector('.go').onclick = c.start;
-  el.querySelector('.clr').onclick = c.clear;
-  el.querySelector('.pop').onclick = () => c.url && window.open(c.url, '_blank', 'noopener');
-  el.querySelectorAll('[data-c]').forEach(b => b.onclick = () => c.command ? c.command(b.dataset.c) : c.L('player not ready', 'wrn'));
-  c.updateMetrics();
+const ERRS = {2: 'The video link looks invalid.', 5: 'The player hit an HTML5 playback error.', 100: 'This video was removed or is private.', 101: 'The owner doesn’t allow this video to be embedded.', 150: 'The owner doesn’t allow this video to be embedded (or it no longer exists).', 152: 'Embedding is restricted for this video.', 153: 'The player could not identify this site (missing referrer).'};
+function playerError(code) {
+  const nx = upNext()[0];
+  $('#pov').innerHTML = `<div><h4>Can’t play this one here</h4><p>${esc(ERRS[code] || 'Player error ' + code + '.')}</p>
+    <div class="acts">${nx ? '<button class="btn pri" data-pa="next">Skip to next</button>' : ''}<a class="btn" href="https://www.youtube.com/watch?v=${encodeURIComponent(PL.vid)}" target="_blank" rel="noopener">Open on YouTube</a></div></div>`;
+  $('#pov').classList.add('on');
+}
+function onEnded() {
+  const nx = upNext()[0];
+  if (!S.autoNext || !nx) return;
+  let left = 6;
+  const C = 2 * Math.PI * 23;
+  const draw = () => {
+    $('#pov').innerHTML = `<div><svg class="ring" viewBox="0 0 54 54"><circle cx="27" cy="27" r="23" stroke="rgba(255,255,255,.2)"/><circle cx="27" cy="27" r="23" stroke="var(--accent)" stroke-dasharray="${C}" stroke-dashoffset="${C * left / 6}" transform="rotate(-90 27 27)" style="transition:stroke-dashoffset 1s linear"/><text x="27" y="32" text-anchor="middle" fill="#fff" font-size="15" font-weight="700">${left}</text></svg>
+      <h4>Up next</h4><p>${esc(nx.title || '')}</p><div class="acts"><button class="btn" data-pa="cancelnext">Cancel</button><button class="btn pri" data-pa="next">Play now</button></div></div>`;
+  };
+  draw(); $('#pov').classList.add('on');
+  nextTimer = setInterval(() => { left--; if (left <= 0) { cancelNext(); playNext(); } else draw(); }, 1000);
+}
+function cancelNext() { clearInterval(nextTimer); nextTimer = null; $('#pov').classList.remove('on'); }
+function upNext() {
+  const list = CTX.length ? CTX : [];
+  const i = list.findIndex(x => x.id === PL.vid);
+  const after = i >= 0 ? [...list.slice(i + 1), ...list.slice(0, i)] : list.filter(x => x.id !== PL.vid);
+  const extra = (RELATED.id === PL.vid ? RELATED.items : []).filter(x => x.id !== PL.vid && !after.some(a => a.id === x.id));
+  return [...after, ...extra];
+}
+function playNext() {
+  const nx = upNext()[0]; if (!nx) return toast('Nothing up next');
+  if (route().v) location.hash = 'v=' + encodeURIComponent(nx.id);
+  else { plLoad(nx.id); toast('Playing: ' + (nx.title || 'next video')); }
+}
+$('#player').addEventListener('click', e => {
+  const b = e.target.closest('[data-pa]'); if (!b) return;
+  const a = b.dataset.pa;
+  if (a === 'toggle') togglePlay();
+  if (a === 'next') { cancelNext(); playNext(); }
+  if (a === 'cancelnext') cancelNext();
+  if (a === 'expand') location.hash = 'v=' + encodeURIComponent(PL.vid);
+  if (a === 'close') closePlayer();
 });
+$('#mt').onclick = () => { location.hash = 'v=' + encodeURIComponent(PL.vid); };
+function closePlayer() { cancelNext(); $('#pf').replaceChildren(); Object.assign(PL, {vid: null, frame: null, state: -1, info: {}}); document.title = 'Vidra'; placePlayer(); }
 
-/* ---------- shared building blocks ---------- */
-function attachFrame(c, src, parent) {
-  c.setUrl(src);
-  const f = makeIframe(src, c.name);
-  f.addEventListener('load', () => {
-    if (c.m.iframeLoad == null) { c.m.iframeLoad = c.since(); c.L(`iframe load after ${c.m.iframeLoad}ms`, 'okk'); }
-    if (!c.api && !c.m.err) c.status('loaded', 'ok');
-    c.updateMetrics();
-  });
-  if (!parent) { c.stage.innerHTML = ''; c.stage.appendChild(f); }
-  else parent(f);
-  c.frame = f;
-  bySource.set(f.contentWindow, c);
-  return f;
+/* The iframe never moves in the DOM (moving it would reload the video). It is overlaid on the
+   watch-page slot when docked, and pinned to the corner as a mini player everywhere else. */
+let slotRO;
+function placePlayer() {
+  const p = $('#player'), slot = $('#slot');
+  if (!PL.vid) { p.className = ''; p.removeAttribute('style'); return; }
+  if (slot) {
+    const r = slot.getBoundingClientRect();
+    p.className = 'docked';
+    p.style.cssText = `top:${r.top + scrollY}px;left:${r.left + scrollX}px;width:${r.width}px;height:${r.height}px`;
+  } else { p.className = 'mini'; p.removeAttribute('style'); }
 }
-function iframeRun(c, host) { attachFrame(c, `${host}/embed/${cur.id}?${qs(params())}`); }
+addEventListener('resize', placePlayer);
 
-function apiEvents(c) {
-  return {
-    onReady: e => {
-      c.m.ready = c.since(); c.status('ready', 'ok');
-      const p = e.target;
-      c.L(`onReady after ${c.m.ready}ms`, 'okk', safe(() => ({duration: p.getDuration(), url: p.getVideoUrl(), rates: p.getAvailablePlaybackRates()})));
-      c.timers.push(setInterval(() => {
-        if (!c.player || !c.player.getCurrentTime) return;
-        safe(() => Object.assign(c.m, {time: c.player.getCurrentTime(), loaded: c.player.getVideoLoadedFraction(), state: c.player.getPlayerState(), dur: c.player.getDuration(), vol: c.player.getVolume(), muted: c.player.isMuted()}));
-        c.updateMetrics();
-      }, 500));
-    },
-    onStateChange: e => { c.m.state = e.data; if (e.data === 1 && c.m.firstPlay == null) c.m.firstPlay = c.since(); c.L(`state → ${STATE[e.data] ?? e.data}`, e.data === 1 ? 'okk' : ''); c.status(STATE[e.data] ?? String(e.data), e.data === 1 ? 'ok' : ''); c.updateMetrics(); },
-    onPlaybackQualityChange: e => { c.m.quality = e.data; c.L('quality → ' + e.data); c.updateMetrics(); },
-    onPlaybackRateChange: e => c.L('rate → ' + e.data),
-    onError: e => { c.m.err = e.data; c.L(`onError ${e.data}: ${ERR[e.data] || 'unknown'}`, 'err'); c.status('error ' + e.data, 'bad'); c.updateMetrics(); },
-    onApiChange: () => c.L('onApiChange', '', safe(() => c.player.getOptions())),
-    onAutoplayBlocked: () => c.L('onAutoplayBlocked — browser autoplay policy; enable mute', 'wrn'),
-  };
+function updateControls() {
+  const pl = playing();
+  const mp = $('#mplay'); if (mp) mp.innerHTML = pl ? ICON.pause : ICON.play;
+  const c = $('.ctrls'); if (!c) return;
+  c.querySelector('[data-c=toggle]').innerHTML = ic(pl ? 'pause' : 'play');
+  c.querySelector('[data-c=mute]').innerHTML = ic(PL.info.muted ? 'mute' : 'vol');
+  c.querySelector('.time').textContent = `${clock(PL.info.currentTime)} / ${clock(PL.info.duration || ITEMS.get(PL.vid)?.dur)}`;
 }
-function apiCommands(c) {
-  c.command = cmd => {
-    const p = c.player; if (!p || !p.playVideo) return c.L('player not ready', 'wrn');
-    if (cmd === 'seek30') p.seekTo((p.getCurrentTime() || 0) + 30, true);
-    else if (cmd === 'rate2') p.setPlaybackRate(p.getPlaybackRate() === 2 ? 1 : 2);
-    else if (cmd === 'info') return c.L('dump', '', safe(() => ({state: p.getPlayerState(), time: p.getCurrentTime(), duration: p.getDuration(), loaded: p.getVideoLoadedFraction(), rate: p.getPlaybackRate(), volume: p.getVolume(), muted: p.isMuted(), url: p.getVideoUrl(), embed: p.getVideoEmbedCode(), playlist: p.getPlaylist(), options: p.getOptions()})));
-    else p[cmd]();
-    c.L('cmd ' + cmd);
-  };
-}
-async function apiWrapRun(c, host) {
-  let YT; try { YT = await loadAPI(); } catch { c.status('API blocked', 'bad'); c.m.err = 'api'; return; }
-  const f = attachFrame(c, `${host}/embed/${cur.id}?${qs(params({enablejsapi: 1, widget_referrer: location.href}))}`);
-  f.id = 'yt-' + c.key + '-' + Math.random().toString(36).slice(2);
-  c.player = new YT.Player(f.id, {events: apiEvents(c)});
-  apiCommands(c);
-}
-async function apiDivRun(c, host) {
-  let YT; try { YT = await loadAPI(); } catch { c.status('API blocked', 'bad'); c.m.err = 'api'; return; }
-  const d = document.createElement('div'); d.id = 'ytd-' + Math.random().toString(36).slice(2);
-  c.stage.innerHTML = ''; c.stage.appendChild(d);
-  const pv = params({enablejsapi: 1}); delete pv.list;
-  c.player = new YT.Player(d.id, {videoId: cur.id, host, playerVars: pv, width: '100%', height: '100%', events: apiEvents(c)});
-  const f = c.player.getIframe && c.player.getIframe();
-  if (f) {
-    c.frame = f; bySource.set(f.contentWindow, c); c.setUrl(f.src);
-    f.addEventListener('load', () => { if (c.m.iframeLoad == null) { c.m.iframeLoad = c.since(); c.L(`iframe load after ${c.m.iframeLoad}ms`, 'okk'); c.updateMetrics(); } });
-    const rp = $('#refpol').value; if (rp) f.referrerPolicy = rp;
+
+/* ============================== router ============================== */
+const route = () => Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
+const view = $('#view');
+let renderSeq = 0;
+async function render() {
+  const r = route(), seq = ++renderSeq;
+  $$('.nav [data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === (r.lib != null ? 'lib' : !Object.keys(r).length || r.cat != null ? 'home' : '')));
+  closeSug();
+  if (r.v) await viewWatch(r.v, +r.t || 0, seq);
+  else {
+    if (r.q != null) { $('#q').value = r.q; await viewSearch(r.q, seq); }
+    else if (r.c) await viewChannel(r.c, seq);
+    else if (r.lib != null) viewLibrary();
+    else await viewHome(r.cat || '', seq);
+    if (!PL.vid) document.title = 'Vidra';
   }
-  apiCommands(c);
+  placePlayer();
 }
-function rawRun(c, host) {
-  const f = attachFrame(c, `${host}/embed/${cur.id}?${qs(params({enablejsapi: 1}))}`);
-  const id = Math.floor(Math.random() * 1e6);
-  let tries = 0;
-  const send = obj => { try { f.contentWindow.postMessage(JSON.stringify(Object.assign({id, channel: 'widget'}, obj)), host); } catch {} };
-  const listen = () => { send({event: 'listening'}); if (tries === 0) c.L('→ {"event":"listening"}'); };
-  f.addEventListener('load', () => {
-    listen();
-    const h = setInterval(() => { if (c.m.ready != null || ++tries > 40) return clearInterval(h); listen(); }, 250);
-    c.timers.push(h);
-  });
-  c.onMessage = d => {
-    if (!d || typeof d !== 'object') return;
-    const info = d.info;
-    if (c.m.ready == null && (d.event === 'onReady' || d.event === 'initialDelivery')) { c.m.ready = c.since(); c.status('handshake ok', 'ok'); c.L(`handshake: "${d.event}" after ${c.m.ready}ms (${tries + 1} listening msgs)`, 'okk'); }
-    if (d.event === 'onStateChange') { c.m.state = info; if (info === 1 && c.m.firstPlay == null) c.m.firstPlay = c.since(); c.L(`state → ${STATE[info] ?? info}`, info === 1 ? 'okk' : ''); c.status(STATE[info] ?? String(info), info === 1 ? 'ok' : ''); }
-    if (d.event === 'onError') { c.m.err = info; c.L(`onError ${info}: ${ERR[info] || 'unknown'}`, 'err'); c.status('error ' + info, 'bad'); }
-    if (d.event === 'onPlaybackQualityChange') { c.m.quality = info; c.L('quality → ' + info); }
-    if ((d.event === 'infoDelivery' || d.event === 'initialDelivery') && info) {
-      if (info.currentTime != null) c.m.time = info.currentTime;
-      if (info.videoLoadedFraction != null) c.m.loaded = info.videoLoadedFraction;
-      if (info.playerState != null) c.m.state = info.playerState;
-      if (info.duration) c.m.dur = info.duration;
-      if (info.volume != null) c.m.vol = info.volume;
-      if (info.muted != null) c.m.muted = info.muted;
-      if (info.playbackQuality) c.m.quality = info.playbackQuality;
-    }
-    if (d.event === 'initialDelivery') c.L('← initialDelivery', '', {keys: Object.keys(info || {}), qualities: info && info.availableQualityLevels, title: info && info.videoData && info.videoData.title});
-    if (d.event === 'apiInfoDelivery') c.L('← apiInfoDelivery', '', info);
-  };
-  c.command = cmd => {
-    const map = {seek30: ['seekTo', [(c.m.time || 0) + 30, true]], rate2: ['setPlaybackRate', [2]]};
-    if (cmd === 'info') return c.L('last known state', '', c.m);
-    const [func, args] = map[cmd] || [cmd, []];
-    send({event: 'command', func, args}); c.L(`→ command ${func}(${args.join(',')})`);
-  };
+addEventListener('hashchange', () => { scrollTo(0, 0); render(); });
+const stale = seq => seq !== renderSeq;
+function showErr(e, where = view) {
+  if (e instanceof KeyMissing) return;
+  where.insertAdjacentHTML('beforeend', `<div class="empty">${esc(e.message)}${/key/i.test(e.message) ? '<br><br><button class="btn pri" data-open-set>Open settings</button>' : ''}</div>`);
 }
-function shadowRun(c) {
-  const host = document.createElement('yt-lab-embed');
-  c.stage.innerHTML = ''; c.stage.appendChild(host);
-  attachFrame(c, `${YT_}/embed/${cur.id}?${qs(params())}`, f => host.mount(f));
-  c.L('iframe mounted inside open shadow root');
+document.addEventListener('click', e => { if (e.target.closest('[data-open-set]')) openSettings(); });
+
+/* ---------- home ---------- */
+const CATS = [['', 'Trending'], ['10', 'Music'], ['20', 'Gaming'], ['24', 'Entertainment'], ['17', 'Sports'], ['28', 'Science & Tech'], ['27', 'Education'], ['23', 'Comedy'], ['1', 'Film & Animation'], ['25', 'News'], ['26', 'How-to']];
+function continueRow() {
+  const items = Object.values(HIST()).filter(h => h.dur && h.t > 15 && h.t < h.dur - 20).sort((a, b) => b.at - a.at).slice(0, 12);
+  if (!items.length) return '';
+  items.forEach(i => remember(Object.assign({}, i)));
+  const k = regList(items);
+  return `<h2 class="sec">Continue watching</h2><div class="row">${items.map(i => card(i, k)).join('')}</div>`;
 }
-function thumbUrl(id, n = 'hqdefault', webp = true) { return webp ? `https://i.ytimg.com/vi_webp/${id}/${n}.webp` : `https://i.ytimg.com/vi/${id}/${n}.jpg`; }
-function facadeInto(c, onClick, linkOut) {
-  const d = document.createElement('div'); d.className = 'facade'; d.innerHTML = '<div class="play"></div>';
-  const img = new Image();
-  img.onload = () => { c.m.thumb = c.since(); c.L(`thumbnail ${img.naturalWidth}×${img.naturalHeight} in ${c.m.thumb}ms`, 'okk'); c.status(linkOut ? 'fallback: link out' : 'click to play', linkOut ? 'warn' : 'ok'); c.updateMetrics(); };
-  img.onerror = () => { if (img.src.includes('vi_webp')) { c.L('webp thumbnail failed → jpg', 'wrn'); img.src = thumbUrl(cur.id, 'hqdefault', false); d.style.backgroundImage = `url(${img.src})`; } else { c.L('thumbnail failed (i.ytimg.com unreachable?)', 'err'); c.status('no thumbnail', 'bad'); d.style.background = '#222'; } };
-  img.src = thumbUrl(cur.id); d.style.backgroundImage = `url(${img.src})`;
-  d.onclick = onClick;
-  c.stage.innerHTML = ''; c.stage.appendChild(d);
-}
-function facadeRun(c) {
-  c.setUrl(thumbUrl(cur.id));
-  facadeInto(c, () => { c.t0 = now(); c.m.iframeLoad = null; c.L('clicked → creating nocookie iframe'); c.status('loading…', 'warn'); attachFrame(c, `${NC_}/embed/${cur.id}?${qs(params({autoplay: 1}))}`); });
-}
-function slidesRun(c) {
-  c.setUrl(thumbUrl(cur.id, 'hqdefault', false));
-  facadeInto(c, async () => {
-    c.t0 = now(); c.m.iframeLoad = null;
-    c.L('clicked → youtube.com embed + YT.Player (autoplay, rel=0)'); c.status('loading…', 'warn');
-    let YT; try { YT = await loadAPI(); } catch { c.status('API blocked', 'bad'); c.m.err = 'api'; return; }
-    const f = attachFrame(c, `${YT_}/embed/${cur.id}?${qs(params({enablejsapi: 1, autoplay: 1, rel: 0, widget_referrer: location.href}))}`);
-    f.id = 'yts-' + Math.random().toString(36).slice(2);
-    c.player = new YT.Player(f.id, {events: apiEvents(c)});
-    apiCommands(c);
-  });
-}
-function srcdocRun(c) {
-  const embed = `${NC_}/embed/${cur.id}?${qs(params({autoplay: 1}))}`;
-  const html = `<style>*{margin:0;padding:0;overflow:hidden}html,body{height:100%}a{display:block;height:100%;position:relative}img{width:100%;height:100%;object-fit:cover}span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:48px/1.2 sans-serif;color:#fff;text-shadow:0 0 12px #000}</style><a href="${esc(embed)}"><img src="${esc(thumbUrl(cur.id, 'hqdefault', false))}" alt=""><span>▶</span></a>`;
-  const f = makeIframe('', c.name); f.removeAttribute('src'); f.srcdoc = html;
-  let n = 0;
-  f.addEventListener('load', () => {
-    n++;
-    if (n === 1) { c.m.thumb = c.since(); c.L(`srcdoc rendered in ${c.m.thumb}ms (no network to YouTube yet besides the thumbnail)`, 'okk'); c.status('click to play', 'ok'); }
-    else { c.m.iframeLoad = c.since(); c.L(`frame navigated to embed, load after ${c.m.iframeLoad}ms from first render`, 'okk'); c.status('loaded', 'ok'); bySource.set(f.contentWindow, c); }
-    c.updateMetrics();
-  });
-  c.stage.innerHTML = ''; c.stage.appendChild(f); c.frame = f; c.setUrl('srcdoc → ' + embed);
-}
-function lazyRun(c) {
-  c.stage.innerHTML = '<div class="empty">waiting until ≥50% visible…</div>';
-  c.status('waiting for viewport', 'warn');
-  c.io = new IntersectionObserver(es => {
-    if (!es.some(e => e.isIntersecting)) return;
-    c.io.disconnect(); c.io = null;
-    c.L(`entered viewport after ${c.since()}ms → inserting iframe`);
-    attachFrame(c, `${NC_}/embed/${cur.id}?${qs(params())}`);
-  }, {threshold: 0.5});
-  c.io.observe(c.stage);
-}
-async function probe(url, timeout = 4000) {
-  const t = now();
+async function viewHome(cat, seq) {
+  if (!S.key) {
+    view.innerHTML = `<section class="hero">
+      <h1>Watch anything, without the clutter.</h1>
+      <p>Vidra plays YouTube videos through the privacy-enhanced player. Paste a link to start now, or add your free YouTube API key in settings to turn on search and trending.</p>
+      <form class="paste" id="pasteForm"><input id="pasteIn" type="url" placeholder="https://youtu.be/…" aria-label="YouTube link"><button class="btn pri">${ic('play')} Play</button><button type="button" class="btn" data-open-set>Add API key</button></form>
+    </section>${continueRow()}${laterRow()}`;
+    $('#pasteForm').onsubmit = e => { e.preventDefault(); const v = parseVideo($('#pasteIn').value); v ? (location.hash = `v=${v.id}${v.t ? '&t=' + v.t : ''}`) : toast('That doesn’t look like a YouTube link'); };
+    return;
+  }
+  view.innerHTML = `<div class="chips">${CATS.map(([id, n]) => `<a class="chip${id === cat ? ' on' : ''}" href="${id ? '#cat=' + id : '#'}">${esc(n)}</a>`).join('')}</div>${cat ? '' : continueRow()}<h2 class="sec">${esc(CATS.find(c => c[0] === cat)?.[1] || 'Trending')} <small>${esc(REGIONS.find(r => r[0] === S.region)?.[1] || S.region)}</small></h2><div class="grid" id="g">${skeleton(12)}</div>`;
   try {
-    await fetch(url, {mode: 'no-cors', cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(timeout)});
-    return {ok: true, ms: now() - t};
-  } catch (e) { return {ok: false, ms: now() - t, error: e.name === 'TimeoutError' ? 'timeout' : e.name}; }
+    const j = await yt('videos', {part: 'snippet,contentDetails,statistics', chart: 'mostPopular', regionCode: S.region, videoCategoryId: cat, maxResults: 36});
+    let items = j.items.map(fromVideo);
+    items = await enrich(items);
+    if (stale(seq)) return;
+    const k = regList(items);
+    $('#g').innerHTML = items.length ? items.map(i => card(i, k)).join('') : '<div class="empty">Nothing trending in this category for your region.</div>';
+  } catch (e) { if (!stale(seq)) { $('#g').innerHTML = ''; showErr(e, $('#g').parentElement); } }
 }
-async function fallbackRun(c) {
-  const chain = [[YT_, 'youtube.com'], [NC_, 'youtube-nocookie.com']];
-  for (const [host, name] of chain) {
-    const r = await probe(host + '/generate_204', 3000);
-    c.L(`probe ${name}: ${r.ok ? 'reachable' : 'FAILED (' + r.error + ')'} in ${Math.round(r.ms)}ms`, r.ok ? 'okk' : 'err');
-    if (r.ok) {
-      c.m.probe = `via ${name}`;
-      const f = attachFrame(c, `${host}/embed/${cur.id}?${qs(params())}`);
-      const guard = setTimeout(() => { if (c.m.iframeLoad == null) { c.L(`${name} iframe did not load within 10s → facade`, 'err'); toFacade(); } }, 10000);
-      c.timers.push(guard);
-      return;
-    }
-  }
-  toFacade();
-  function toFacade() {
-    c.m.probe = 'facade (all hosts failed)';
-    facadeInto(c, () => window.open(`https://www.youtube.com/watch?v=${cur.id}`, '_blank', 'noopener'), true);
-    c.updateMetrics();
-  }
+function laterRow() {
+  const l = LATER(); if (!l.length) return '';
+  l.forEach(i => remember(Object.assign({}, i)));
+  const k = regList(l);
+  return `<h2 class="sec">Watch later <a class="btn" href="#lib">See all</a></h2><div class="row">${l.slice(0, 12).map(i => card(i, k)).join('')}</div>`;
 }
-function playlistRun(c) {
-  const pl = $('#plId').value.trim() || cur.list, ch = $('#chId').value.trim();
-  let src;
-  if (ch) src = `${YT_}/embed/live_stream?${qs(Object.assign(params(), {channel: ch, list: undefined, playlist: undefined}))}`;
-  else if (pl) src = `${YT_}/embed/videoseries?${qs(Object.assign(params(), {list: pl, playlist: undefined}))}`;
-  else { c.L('Enter a playlist ID or channel ID in the parameters panel (or use a URL with &list=)', 'err'); c.status('needs playlist/channel', 'bad'); return; }
-  attachFrame(c, src);
-}
-function popupRun(c) {
-  const url = `${YT_}/embed/${cur.id}?${qs(params())}`;
-  c.setUrl(url);
-  const w = window.open(url, 'ytlab_popup', 'width=720,height=420');
-  if (!w) { c.L('popup blocked by browser', 'err'); c.status('blocked', 'bad'); return; }
-  c.popup = w; c.L('popup opened (cross-origin: no load timing available; watch for postMessage)', 'okk'); c.status('popup open', 'ok');
-  c.stage.innerHTML = '<div class="empty">Playing in a popup window.<br>Top-level /embed pages often show error 153 because there is no embedding site.</div>';
-  const h = setInterval(() => { if (w.closed) { clearInterval(h); c.L('popup closed'); c.status('closed'); } }, 500);
-  c.timers.push(h);
-}
-function safe(fn) { try { return fn(); } catch (e) { return {error: e.message}; } }
 
-$('#runAll').onclick = () => METHODS.filter(m => m.key !== 'popup' && m.key !== 'playlist').forEach((m, i) => setTimeout(() => cards[m.key].start(), i * 120));
-$('#stopAll').onclick = () => Object.values(cards).forEach(c => c.clear());
+/* ---------- search ---------- */
+let SEARCH = {q: null, items: [], token: null};
+async function viewSearch(q, seq) {
+  const v = parseVideo(q);
+  if (v) { location.replace(`#v=${v.id}${v.t ? '&t=' + v.t : ''}`); return; }
+  if (!S.key) { view.innerHTML = `<div class="empty">Search needs a YouTube API key.<br>You can still paste any YouTube link into the search bar to play it.<br><br><button class="btn pri" data-open-set>Add API key</button></div>`; return; }
+  view.innerHTML = `<h2 class="sec">Results for “${esc(q)}”</h2><div class="grid" id="g">${skeleton(12)}</div><div class="more" id="more"></div>`;
+  if (SEARCH.q !== q) SEARCH = {q, items: [], token: null};
+  try {
+    if (!SEARCH.items.length) await searchPage();
+    if (stale(seq)) return;
+    drawSearch();
+  } catch (e) { if (!stale(seq)) { $('#g').innerHTML = ''; showErr(e); } }
+}
+async function searchPage() {
+  const j = await yt('search', {part: 'snippet', type: 'video', q: SEARCH.q, maxResults: 24, safeSearch: S.safe, regionCode: S.region, pageToken: SEARCH.token || ''});
+  const items = await enrich(j.items.filter(x => x.id?.videoId).map(fromSearch));
+  SEARCH.items.push(...items.filter(i => !SEARCH.items.some(s => s.id === i.id)));
+  SEARCH.token = j.nextPageToken || null;
+}
+function drawSearch() {
+  const k = regList(SEARCH.items);
+  $('#g').innerHTML = SEARCH.items.length ? SEARCH.items.map(i => card(i, k)).join('') : '<div class="empty">No results.</div>';
+  $('#more').innerHTML = SEARCH.token ? '<button class="btn" id="moreBtn">Load more</button>' : '';
+  const b = $('#moreBtn');
+  if (b) b.onclick = async () => { b.disabled = true; b.textContent = 'Loading…'; try { await searchPage(); drawSearch(); } catch (e) { toast(e.message); b.disabled = false; b.textContent = 'Load more'; } };
+}
 
-/* ---------- presets ---------- */
-$$('[data-preset]').forEach(b => b.onclick = () => {
-  const p = b.dataset.preset;
-  if (p === 'notfound') { $('#src').value = 'xxxxxxxxxxx'; idOverride = null; refreshParsed(); ['embed', 'api', 'raw'].forEach(k => cards[k].start()); }
-  if (p === 'badparam') { idOverride = 'bad!'; $('#src').value = 'bad!'; refreshParsed(); cur.id = 'bad!'; ['embed', 'api', 'raw'].forEach(k => cards[k].start()); }
-  if (p === 'noref') { $('#refpol').value = 'no-referrer'; ['embed', 'nocookie', 'api'].forEach(k => cards[k].start()); log('lab', 'referrerpolicy=no-referrer applied — set it back in the parameters panel', 'wrn'); }
-  if (p === 'reset') { idOverride = null; $('#src').value = 'https://www.youtube.com/watch?v=M7lc1UVf-VE'; $('#refpol').value = 'strict-origin-when-cross-origin'; refreshParsed(); }
+/* ---------- channel ---------- */
+let CHAN = {id: null, items: [], token: null, info: null};
+async function viewChannel(id, seq) {
+  if (!S.key) { view.innerHTML = '<div class="empty">Channel pages need a YouTube API key.<br><br><button class="btn pri" data-open-set>Add API key</button></div>'; return; }
+  view.innerHTML = `<div class="chead" id="ch"></div><h2 class="sec">Latest uploads</h2><div class="grid" id="g">${skeleton(8)}</div><div class="more" id="more"></div>`;
+  if (CHAN.id !== id) CHAN = {id, items: [], token: null, info: null};
+  try {
+    if (!CHAN.info) { const j = await yt('channels', {part: 'snippet,statistics', id}, 6 * 3600e3); CHAN.info = j.items[0]; }
+    if (stale(seq)) return;
+    const s = CHAN.info?.snippet || {}, st = CHAN.info?.statistics || {};
+    $('#ch').innerHTML = `${s.thumbnails ? `<img class="av" src="${esc(s.thumbnails.medium?.url || s.thumbnails.default?.url)}" alt="">` : ''}<div><h1>${esc(s.title || 'Channel')}</h1><p>${st.subscriberCount ? esc(compact.format(+st.subscriberCount)) + ' subscribers · ' : ''}${st.videoCount ? esc(compact.format(+st.videoCount)) + ' videos' : ''}</p></div>`;
+    document.title = (s.title || 'Channel') + ' · Vidra';
+    if (!CHAN.items.length) await chanPage();
+    if (stale(seq)) return;
+    drawChan();
+  } catch (e) { if (!stale(seq)) { $('#g').innerHTML = ''; showErr(e); } }
+}
+async function chanPage() {
+  const j = await yt('search', {part: 'snippet', type: 'video', channelId: CHAN.id, order: 'date', maxResults: 24, pageToken: CHAN.token || ''});
+  CHAN.items.push(...await enrich(j.items.filter(x => x.id?.videoId).map(fromSearch)));
+  CHAN.token = j.nextPageToken || null;
+}
+function drawChan() {
+  const k = regList(CHAN.items);
+  $('#g').innerHTML = CHAN.items.map(i => card(i, k)).join('') || '<div class="empty">No videos.</div>';
+  $('#more').innerHTML = CHAN.token ? '<button class="btn" id="moreBtn">Load more</button>' : '';
+  const b = $('#moreBtn');
+  if (b) b.onclick = async () => { b.disabled = true; try { await chanPage(); drawChan(); } catch (e) { toast(e.message); b.disabled = false; } };
+}
+
+/* ---------- library ---------- */
+function viewLibrary() {
+  const l = LATER(), h = Object.values(HIST()).filter(x => x.title).sort((a, b) => b.at - a.at);
+  [...l, ...h].forEach(i => remember(Object.assign({}, i)));
+  const kl = regList(l), kh = regList(h);
+  view.innerHTML = `${continueRow()}
+    <h2 class="sec">Watch later ${l.length ? `<span class="acts"><button class="btn pri" id="playAll">${ic('play')} Play all</button><button class="btn" id="clrLater">${ic('trash')} Clear</button></span>` : ''}</h2>
+    ${l.length ? `<div class="grid">${l.map(i => card(i, kl)).join('')}</div>` : '<div class="empty">Nothing saved yet. Use “Save” on any video.</div>'}
+    <h2 class="sec">History ${h.length ? `<button class="btn" id="clrHist">${ic('trash')} Clear</button>` : ''}</h2>
+    ${h.length ? `<div class="grid">${h.slice(0, 60).map(i => card(i, kh)).join('')}</div>` : '<div class="empty">Videos you watch show up here.</div>'}`;
+  document.title = 'Library · Vidra';
+  const pa = $('#playAll'); if (pa) pa.onclick = () => { CTX = LISTS[kl]; location.hash = 'v=' + encodeURIComponent(l[0].id); };
+  const cl = $('#clrLater'); if (cl) cl.onclick = () => { ls.set('later', []); viewLibrary(); };
+  const ch = $('#clrHist'); if (ch) ch.onclick = () => { ls.set('hist', {}); viewLibrary(); };
+}
+
+/* ---------- watch ---------- */
+let RELATED = {id: null, items: []};
+async function viewWatch(id, t, seq) {
+  if (!/^[\w-]{11}$/.test(id)) { view.innerHTML = '<div class="empty">That video ID isn’t valid.</div>'; return; }
+  if (PL.vid !== id) {
+    const h = HIST()[id];
+    const start = t || (S.resume && h && h.t > 10 && (!h.dur || h.t < h.dur - 15) ? h.t : 0);
+    if (!ITEMS.has(id) && h) remember(Object.assign({}, h));
+    plLoad(id, start);
+    if (start && !t) toast('Resuming at ' + clock(start));
+  }
+  if (!CTX.some(x => x.id === id)) CTX = [];
+  view.innerHTML = `<div class="watch${S.theater ? ' theater' : ''}" id="watch">
+    <div class="wmain">
+      <div class="slot" id="slot"></div>
+      <div class="ctrls">
+        <button class="cb" data-c="toggle" aria-label="Play or pause"></button>
+        <button class="cb" data-c="rew" aria-label="Back 10 seconds">${ic('rew')}</button>
+        <button class="cb" data-c="fwd" aria-label="Forward 10 seconds">${ic('fwd')}</button>
+        <button class="cb" data-c="next" aria-label="Next video">${ic('next')}</button>
+        <button class="cb" data-c="mute" aria-label="Mute"></button>
+        <span class="time"></span><span class="grow"></span>
+        <select data-c="rate" aria-label="Playback speed">${[0.5, 0.75, 1, 1.25, 1.5, 1.75, 2].map(r => `<option value="${r}"${r === 1 ? ' selected' : ''}>${r}×</option>`).join('')}</select>
+        <button class="cb" data-c="theater" aria-label="Theater mode" title="Theater mode (t)">${ic('theater')}</button>
+        <button class="cb" data-c="mini" aria-label="Mini player" title="Mini player (i)">${ic('mini')}</button>
+      </div>
+      <h1 class="wt" id="wt"></h1>
+      <div class="wrow"><a class="chan" id="chan"></a>
+        <div class="acts">
+          <button class="btn" id="laterBtn"></button>
+          <button class="btn" id="shareBtn">${ic('share')} Share</button>
+          <a class="btn" href="https://www.youtube.com/watch?v=${encodeURIComponent(id)}" target="_blank" rel="noopener">${ic('ext')} YouTube</a>
+        </div></div>
+      <div class="desc clip" id="desc" hidden></div>
+    </div>
+    <aside class="next"><h3>Up next <button class="switch${S.autoNext ? ' on' : ''}" id="autoSw">Autoplay <i></i></button></h3><div class="nextlist" id="nl"></div></aside>
+  </div>`;
+  slotRO && slotRO.disconnect();
+  slotRO = new ResizeObserver(placePlayer); slotRO.observe($('#slot'));
+  bindWatch(id);
+  fillWatchMeta(); drawNext(); updateControls(); placePlayer();
+  if (S.key) {
+    try {
+      const j = await yt('videos', {part: 'snippet,contentDetails,statistics', id}, 10 * 60e3);
+      if (j.items[0]) { fromVideo(j.items[0]); await enrich([ITEMS.get(id)]); histPut(id, snapshot(id)); }
+      else if (!stale(seq)) toast('Video details not found — it may be private or removed');
+      if (stale(seq)) return;
+      fillWatchMeta();
+      if (upNext().length < 6) loadRelated(id, seq);
+    } catch (e) { if (!stale(seq) && !(e instanceof KeyMissing)) toast(e.message); }
+  }
+}
+async function loadRelated(id, seq) {
+  const it = ITEMS.get(id); if (!it) return;
+  const q = (it.title || '').replace(/[\[\(].*?[\]\)]|official|video|lyrics|hd|4k|\|.*$/gi, ' ').split(/\s+/).filter(w => w.length > 2).slice(0, 5).join(' ');
+  try {
+    const j = await yt('search', {part: 'snippet', type: 'video', q: q || it.channel, maxResults: 15, safeSearch: S.safe, regionCode: S.region});
+    const items = await enrich(j.items.filter(x => x.id?.videoId && x.id.videoId !== id).map(fromSearch));
+    RELATED = {id, items};
+    if (!stale(seq)) drawNext();
+  } catch {}
+}
+function fillWatchMeta() {
+  const id = PL.vid, it = ITEMS.get(id) || {}, wt = $('#wt'); if (!wt) return;
+  wt.textContent = it.title || 'Loading…';
+  if (it.title) document.title = it.title + ' · Vidra';
+  $('#mt').textContent = it.title || 'Now playing';
+  const av = AV.get(it.channelId);
+  const ch = $('#chan');
+  ch.innerHTML = `${av ? `<img class="av" src="${esc(av)}" alt="">` : '<span class="av"></span>'}<div><b>${esc(it.channel || '')}</b><span>${esc([views(it.views), it.likes != null ? compact.format(it.likes) + ' likes' : ''].filter(Boolean).join(' · '))}</span></div>`;
+  if (it.channelId && S.key) ch.href = '#c=' + encodeURIComponent(it.channelId); else ch.removeAttribute('href');
+  const on = LATER().some(x => x.id === id);
+  $('#laterBtn').innerHTML = `${ic(on ? 'check' : 'later')} ${on ? 'Saved' : 'Save'}`;
+  const d = $('#desc');
+  if (it.desc != null || it.published) {
+    d.hidden = false;
+    d.innerHTML = `<b>${esc([views(it.views), it.published ? new Date(it.published).toLocaleDateString(undefined, {year: 'numeric', month: 'short', day: 'numeric'}) : ''].filter(Boolean).join(' · '))}</b><div class="dtxt">${linkify(it.desc || '')}</div>${(it.desc || '').length > 180 ? `<span class="tog">${d.classList.contains('clip') ? 'Show more' : 'Show less'}</span>` : ''}`;
+  }
+}
+function linkify(text) {
+  return esc(text)
+    .replace(/https?:\/\/[^\s<]+/g, u => { const v = parseVideo(dec(u)); return v ? `<a href="#v=${v.id}${v.t ? '&t=' + v.t : ''}">${u}</a>` : `<a href="${u}" target="_blank" rel="noopener">${u}</a>`; })
+    .replace(/(^|[\s(])((?:\d{1,2}:)?\d{1,2}:\d{2})(?=[\s).,]|$)/gm, (m, pre, ts) => { const p = ts.split(':').map(Number); const s = p.reduce((a, b) => a * 60 + b, 0); return `${pre}<a href="#" data-seek="${s}">${ts}</a>`; });
+}
+function drawNext() {
+  const nl = $('#nl'); if (!nl) return;
+  const items = upNext().slice(0, 25);
+  const k = regList(CTX.length ? CTX : items);
+  nl.innerHTML = items.length ? items.map(i => card(i, k, true)).join('') : `<div class="empty" style="padding:20px 8px">${S.key ? 'Finding related videos…' : 'Add an API key in settings to get suggestions here.'}</div>`;
+}
+function bindWatch(id) {
+  $('.ctrls').addEventListener('click', e => {
+    const b = e.target.closest('[data-c]'); if (!b || b.tagName === 'SELECT') return;
+    const c = b.dataset.c;
+    if (c === 'toggle') togglePlay();
+    if (c === 'rew') seekBy(-10);
+    if (c === 'fwd') seekBy(10);
+    if (c === 'next') playNext();
+    if (c === 'mute') { PL.info.muted ? cmd('unMute') : cmd('mute'); PL.info.muted = !PL.info.muted; updateControls(); }
+    if (c === 'theater') toggleTheater();
+    if (c === 'mini') goMini();
+  });
+  $('[data-c=rate]').onchange = e => cmd('setPlaybackRate', +e.target.value);
+  $('#laterBtn').onclick = () => { toggleLater(id); fillWatchMeta(); };
+  $('#shareBtn').onclick = async () => {
+    const it = ITEMS.get(id) || {}, url = 'https://youtu.be/' + id + (PL.info.currentTime > 5 ? '?t=' + Math.floor(PL.info.currentTime) : '');
+    try { if (navigator.share) await navigator.share({title: it.title, url}); else { await navigator.clipboard.writeText(url); toast('Link copied'); } } catch {}
+  };
+  $('#autoSw').onclick = e => { S.autoNext = !S.autoNext; saveS(); e.currentTarget.classList.toggle('on', S.autoNext); toast('Autoplay ' + (S.autoNext ? 'on' : 'off')); };
+  $('#desc').addEventListener('click', e => {
+    const s = e.target.closest('[data-seek]');
+    if (s) { e.preventDefault(); cmd('seekTo', +s.dataset.seek, true); cmd('playVideo'); scrollTo({top: 0, behavior: 'smooth'}); return; }
+    if (e.target.closest('a')) return;
+    $('#desc').classList.toggle('clip'); fillWatchMeta();
+  });
+}
+function toggleTheater() { S.theater = !S.theater; saveS(); $('#watch')?.classList.toggle('theater', S.theater); placePlayer(); }
+function goMini() { if (route().v) history.length > 1 ? history.back() : (location.hash = ''); }
+
+/* ============================== search bar + suggestions ============================== */
+const qIn = $('#q'), sug = $('#sug');
+let sugSeq = 0, sugIdx = -1, sugT;
+$('#sform').onsubmit = e => {
+  e.preventDefault();
+  const q = qIn.value.trim(); if (!q) return;
+  closeSug(); qIn.blur();
+  const v = parseVideo(q);
+  location.hash = v ? `v=${v.id}${v.t ? '&t=' + v.t : ''}` : 'q=' + encodeURIComponent(q);
+};
+qIn.addEventListener('input', () => {
+  clearTimeout(sugT);
+  const q = qIn.value.trim();
+  if (!q || parseVideo(q)) return closeSug();
+  sugT = setTimeout(() => suggest(q), 160);
+});
+qIn.addEventListener('keydown', e => {
+  const b = $$('button', sug); if (!b.length || !sug.classList.contains('on')) return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    sugIdx = (sugIdx + (e.key === 'ArrowDown' ? 1 : -1) + b.length) % b.length;
+    b.forEach((x, i) => x.classList.toggle('sel', i === sugIdx));
+    qIn.value = b[sugIdx].dataset.s;
+  }
+  if (e.key === 'Escape') closeSug();
+});
+qIn.addEventListener('blur', () => setTimeout(closeSug, 150));
+function closeSug() { sug.classList.remove('on'); sugIdx = -1; }
+function suggest(q) {
+  // Google's public autocomplete endpoint only supports JSONP from the browser.
+  const n = ++sugSeq, cb = '__vdSug' + n;
+  const s = document.createElement('script');
+  window[cb] = data => {
+    delete window[cb]; s.remove();
+    if (n !== sugSeq || document.activeElement !== qIn) return;
+    const list = (data?.[1] || []).map(x => Array.isArray(x) ? x[0] : x).filter(x => typeof x === 'string').slice(0, 8);
+    sug.innerHTML = list.map(t => `<button type="button" data-s="${esc(t)}">${ic('search')}<span>${esc(t)}</span></button>`).join('');
+    sug.classList.toggle('on', list.length > 0); sugIdx = -1;
+  };
+  s.onerror = () => { delete window[cb]; s.remove(); };
+  s.src = `https://suggestqueries.google.com/complete/search?client=youtube&ds=yt&hl=en&q=${encodeURIComponent(q)}&callback=${cb}`;
+  document.head.appendChild(s);
+}
+sug.addEventListener('mousedown', e => e.preventDefault());
+sug.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; qIn.value = b.dataset.s; $('#sform').requestSubmit(); });
+
+/* ============================== settings dialog ============================== */
+const dlg = $('#settings');
+function openSettings() {
+  $('#sKey').value = S.key; $('#sRegion').value = S.region; $('#sSafe').value = S.safe;
+  $$('[data-set]').forEach(b => b.classList.toggle('on', !!S[b.dataset.set]));
+  $('#keyState').textContent = S.key ? 'A key is saved.' : 'No key yet — pasting links works without one.';
+  const used = quota();
+  $('#qMeter').style.width = Math.min(100, used / 100) + '%';
+  $('#qText').textContent = `${used.toLocaleString()} of 10,000 units (search = 100, everything else ≈ 1). Results are cached for 30 minutes to save quota.`;
+  dlg.showModal();
+}
+$('#setBtn').onclick = openSettings;
+$$('[data-set]').forEach(b => b.onclick = () => b.classList.toggle('on'));
+dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+$('#saveSet').onclick = async () => {
+  const key = $('#sKey').value.trim(), keyChanged = key !== S.key;
+  Object.assign(S, {key, region: $('#sRegion').value, safe: $('#sSafe').value});
+  $$('[data-set]').forEach(b => S[b.dataset.set] = b.classList.contains('on'));
+  saveS(); applyTheme();
+  if (keyChanged && key) {
+    $('#keyState').textContent = 'Checking key…';
+    try { await yt('videos', {part: 'id', chart: 'mostPopular', maxResults: 1, regionCode: S.region}, 60e3); toast('API key works'); }
+    catch (e) { $('#keyState').textContent = e.message; toast(e.message, 4000); return; }
+  }
+  dlg.close(); render();
+};
+$('#clearData').onclick = () => { ['hist', 'cache', 'avatars', 'later'].forEach(k => ls.set(k, k === 'later' ? [] : {})); CACHE.clear(); AV.clear(); toast('History, saved videos and cache cleared'); };
+
+/* ============================== keyboard ============================== */
+addEventListener('keydown', e => {
+  if (e.target.closest('input,select,textarea,dialog') || e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === '/') { e.preventDefault(); qIn.focus(); qIn.select(); return; }
+  if (!PL.vid) return;
+  if (k === 'k' || k === ' ') { e.preventDefault(); togglePlay(); }
+  else if (k === 'j' || k === 'arrowleft') seekBy(k === 'j' ? -10 : -5);
+  else if (k === 'l' || k === 'arrowright') seekBy(k === 'l' ? 10 : 5);
+  else if (k === 'm') { PL.info.muted ? cmd('unMute') : cmd('mute'); PL.info.muted = !PL.info.muted; updateControls(); }
+  else if (k === 't' && route().v) toggleTheater();
+  else if (k === 'i') route().v ? goMini() : (location.hash = 'v=' + PL.vid);
+  else if (k === 'n') playNext();
 });
 
-/* ===================== NETWORK ===================== */
-const HOSTS = [
-  ['https://www.youtube.com/generate_204', 'embed page, iframe_api, player config'],
-  ['https://www.youtube-nocookie.com/generate_204', 'privacy-enhanced embed page'],
-  ['https://s.ytimg.com/generate_204', 'legacy static assets'],
-  ['https://i.ytimg.com/generate_204', 'thumbnails / storyboards'],
-  ['https://yt3.ggpht.com/generate_204', 'channel avatars'],
-  ['https://redirector.googlevideo.com/generate_204', 'video/audio segment CDN (googlevideo)'],
-  ['https://jnn-pa.googleapis.com/generate_204', 'player attestation / integrity checks'],
-  ['https://play.google.com/generate_204', 'player telemetry / logging'],
-  ['https://www.google.com/generate_204', 'general Google reachability baseline'],
-  ['https://fonts.gstatic.com/generate_204', 'player UI fonts'],
-  ['https://static.doubleclick.net/generate_204', 'ads (commonly blocked by ad blockers)'],
-  ['https://noembed.com/', 'third-party oEmbed proxy (this lab)'],
-];
-let probeResults = [];
-$('#probeBody').innerHTML = HOSTS.map(([u, role]) => `<tr><td>${esc(new URL(u).hostname)}</td><td class="muted">${esc(role)}</td><td>—</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>`).join('');
-$('#probeRun').onclick = async () => {
-  const rounds = Math.max(1, Math.min(10, +$('#probeRounds').value || 3));
-  log('net', `probing ${HOSTS.length} hosts × ${rounds}`);
-  const rows = $('#probeBody').rows;
-  probeResults = await Promise.all(HOSTS.map(async ([u, role], i) => {
-    const r = rows[i]; r.cells[2].textContent = '…';
-    const times = []; let fails = 0, lastErr = '';
-    for (let k = 0; k < rounds; k++) { const x = await probe(u, 5000); if (x.ok) times.push(x.ms); else { fails++; lastErr = x.error; } }
-    const ok = times.length > 0;
-    r.cells[2].innerHTML = ok ? `<span class="okk">reachable${fails ? ` (${fails} fail)` : ''}</span>` : `<span class="err">blocked: ${esc(lastErr)}</span>`;
-    r.cells[3].textContent = f0(Math.min(...times.length ? times : [NaN]));
-    r.cells[4].textContent = f0(median(times));
-    r.cells[5].textContent = f0(times.length ? Math.max(...times) : null);
-    log('net', `${new URL(u).hostname}: ${ok ? 'ok median ' + Math.round(median(times)) + 'ms' : 'BLOCKED ' + lastErr}`, ok ? 'okk' : 'err');
-    return {host: new URL(u).hostname, role, ok, fails, times: times.map(Math.round), error: lastErr || null};
-  }));
-  const bad = probeResults.filter(p => !p.ok).map(p => p.host);
-  const crit = ['www.youtube.com', 'www.youtube-nocookie.com', 'redirector.googlevideo.com', 'i.ytimg.com'].filter(h => bad.includes(h));
-  $('#probeVerdict').innerHTML = !bad.length ? '<span class="okk">Every host reachable — embeds should work from this network.</span>'
-    : crit.length ? `<span class="err">Critical hosts blocked: ${crit.map(esc).join(', ')}. ${crit.includes('redirector.googlevideo.com') ? 'Players may load but video will not stream (segments come from googlevideo).' : ''} ${crit.includes('www.youtube.com') && !crit.includes('www.youtube-nocookie.com') ? 'Try the nocookie methods.' : ''}</span>`
-    : `<span class="wrn">Non-critical hosts blocked: ${bad.map(esc).join(', ')}. Playback should still work; a blocker or filter is likely active.</span>`;
-};
-
-const HINT_HOSTS = [YT_, NC_, 'https://i.ytimg.com', 'https://www.google.com', 'https://redirector.googlevideo.com', 'https://jnn-pa.googleapis.com'];
-function applyHints() {
-  $$('link[data-labhint]').forEach(l => l.remove());
-  const out = [];
-  if ($('#hintPreconnect').checked) HINT_HOSTS.forEach(h => { const l = document.createElement('link'); l.rel = 'preconnect'; l.href = h; l.crossOrigin = ''; l.dataset.labhint = 1; document.head.appendChild(l); out.push('preconnect ' + h); });
-  if ($('#hintPrefetchApi').checked) { const l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = 'https://www.youtube.com/iframe_api'; l.dataset.labhint = 1; document.head.appendChild(l); out.push('preload iframe_api'); }
-  $('#hintState').textContent = out.length ? 'Active: ' + out.join(' · ') : 'No hints active.';
-  log('net', out.length ? `resource hints: ${out.length} active` : 'resource hints removed');
+render();
 }
-$('#hintPreconnect').onchange = applyHints; $('#hintPrefetchApi').onchange = applyHints; applyHints();
-
-function renderConn() {
-  const n = navigator.connection || {};
-  const items = [
-    ['online', navigator.onLine ? 'yes' : 'NO'], ['effective type', n.effectiveType || 'n/a'], ['downlink', n.downlink != null ? n.downlink + ' Mb/s' : 'n/a'],
-    ['rtt', n.rtt != null ? n.rtt + ' ms' : 'n/a'], ['save-data', n.saveData ? 'on' : 'off'], ['origin', location.origin],
-    ['protocol', location.protocol], ['cookies', navigator.cookieEnabled ? 'enabled' : 'disabled'],
-    ['storage access API', 'hasStorageAccess' in document ? 'yes' : 'no'],
-    ['autoplay policy', navigator.getAutoplayPolicy ? navigator.getAutoplayPolicy('mediaelement') : 'n/a'],
-    ['cross-origin isolated', String(self.crossOriginIsolated)], ['UA', navigator.userAgent],
-  ];
-  $('#connKv').innerHTML = items.map(([k, v]) => `<div><span>${esc(k)}</span><b style="font-size:${String(v).length > 20 ? 11 : 16}px">${esc(v)}</b></div>`).join('');
-}
-renderConn(); navigator.connection && navigator.connection.addEventListener('change', () => { renderConn(); log('net', 'connection changed', '', {type: navigator.connection.effectiveType, rtt: navigator.connection.rtt}); });
-
-const NET = [];
-const net = $('#net');
-try {
-  new PerformanceObserver(list => list.getEntries().forEach(e => {
-    let u; try { u = new URL(e.name); } catch { return; }
-    if (!/youtube|ytimg|ggpht|googlevideo|google|gstatic|doubleclick|noembed/.test(u.hostname)) return;
-    const ph = (a, b) => (e[a] && e[b] ? Math.round(e[b] - e[a]) : 0);
-    const row = {host: u.hostname, path: u.pathname, type: e.initiatorType, proto: e.nextHopProtocol || '', dns: ph('domainLookupStart', 'domainLookupEnd'), tcp: ph('connectStart', 'connectEnd'), tls: e.secureConnectionStart ? Math.round(e.connectEnd - e.secureConnectionStart) : 0, ttfb: ph('requestStart', 'responseStart'), total: Math.round(e.duration), bytes: e.transferSize};
-    NET.push(row);
-    const tr = document.createElement('tr');
-    tr.innerHTML = `<td>${esc(row.host + row.path.slice(0, 50))}</td><td>${esc(row.type)}</td><td>${esc(row.proto)}</td><td class="num">${row.dns}</td><td class="num">${row.tcp}</td><td class="num">${row.tls}</td><td class="num">${row.ttfb}</td><td class="num">${row.total}</td><td class="num">${row.bytes || ''}</td>`;
-    net.appendChild(tr);
-  })).observe({type: 'resource', buffered: true});
-} catch {}
-$('#clearNet').onclick = () => { net.innerHTML = ''; NET.length = 0; };
-
-/* ===================== BENCHMARK ===================== */
-const BENCHABLE = METHODS.filter(m => m.bench);
-$('#benchPick').innerHTML = BENCHABLE.map(m => `<label><input type="checkbox" value="${m.key}" ${['embed', 'nocookie', 'api', 'raw'].includes(m.key) ? 'checked' : ''}> ${esc(m.name)}</label>`).join('');
-let benchAbort = false, BENCH = {};
-async function measureOnce(m, timeoutMs) {
-  const stage = $('#benchStage');
-  const c = makeCtx(m, stage, null); c.quiet = true;
-  c.t0 = now(); m.run(c);
-  const t = now();
-  while (now() - t < timeoutMs) {
-    if (c.m.err != null) break;
-    if (c.m[m.bench] != null && (m.bench !== 'ready' || true)) break;
-    await sleep(25);
-  }
-  const res = {value: c.m[m.bench] ?? null, iframeLoad: c.m.iframeLoad ?? null, ready: c.m.ready ?? null, err: c.m.err ?? (c.m[m.bench] == null ? 'timeout' : null)};
-  c.clear(); stage.innerHTML = '';
-  return res;
-}
-$('#benchRun').onclick = async () => {
-  const keys = $$('#benchPick input:checked').map(i => i.value);
-  const n = Math.max(1, Math.min(50, +$('#benchN').value || 5));
-  const to = (+$('#benchTimeout').value || 20) * 1000;
-  if (!cur.id) return log('bench', 'no video ID', 'err');
-  if (keys.some(k => MAP[k].bench === 'ready' && k.startsWith('api'))) { try { await loadAPI(); } catch { log('bench', 'iframe_api blocked — JS API methods will fail', 'err'); } }
-  benchAbort = false; BENCH = {};
-  log('bench', `benchmark: ${keys.length} methods × ${n} runs`);
-  const total = keys.length * n; let done = 0;
-  for (let r = 0; r < n && !benchAbort; r++) {
-    for (const k of keys) {               // interleave methods so network drift affects all equally
-      if (benchAbort) break;
-      $('#benchProg').textContent = `run ${r + 1}/${n} · ${MAP[k].name} · ${done}/${total}`;
-      const res = await measureOnce(MAP[k], to);
-      (BENCH[k] = BENCH[k] || []).push(res);
-      log('bench', `${k} #${r + 1}: ${res.value != null ? res.value + 'ms' : 'FAIL ' + res.err}`, res.value != null ? '' : 'err');
-      done++; renderBench();
-      await sleep(150);
-    }
-  }
-  $('#benchProg').textContent = benchAbort ? 'stopped' : `done — ${done} measurements`;
-  log('bench', benchAbort ? 'benchmark stopped' : 'benchmark complete', 'okk');
-};
-$('#benchStop').onclick = () => { benchAbort = true; };
-function benchStats() {
-  return Object.entries(BENCH).map(([k, rs]) => {
-    const v = rs.map(r => r.value).filter(x => x != null);
-    return {key: k, name: MAP[k].name, metric: MAP[k].bench, runs: rs.length, ok: v.length, min: v.length ? Math.min(...v) : null, median: median(v), p90: pct(v, .9), max: v.length ? Math.max(...v) : null, values: v};
-  });
-}
-function renderBench() {
-  const st = benchStats();
-  $('#benchBody').innerHTML = st.map(s => `<tr><td>${esc(s.name)}</td><td class="num">${s.runs}</td><td class="num">${s.ok}</td><td class="num">${f0(s.min)}</td><td class="num"><b>${f0(s.median)}</b></td><td class="num">${f0(s.p90)}</td><td class="num">${f0(s.max)}</td><td class="muted">${s.metric === 'ready' ? 'player ready' : 'iframe load'}</td></tr>`).join('');
-  const valid = st.filter(s => s.median != null);
-  if (!valid.length) { $('#benchChart').innerHTML = ''; return; }
-  const W = 640, rowH = 26, L = 190, R = 50, H = valid.length * rowH + 24;
-  const max = Math.max(...valid.map(s => s.max)) * 1.05;
-  const x = v => L + (v / max) * (W - L - R);
-  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Median load time per method">`;
-  valid.sort((a, b) => a.median - b.median).forEach((s, i) => {
-    const y = i * rowH + 4;
-    svg += `<text x="${L - 8}" y="${y + 15}" text-anchor="end" class="lbl">${esc(s.name)}</text>`;
-    svg += `<line x1="${x(s.min)}" x2="${x(s.max)}" y1="${y + 11}" y2="${y + 11}" stroke="var(--muted)" stroke-width="1"/>`;
-    svg += `<rect x="${L}" y="${y + 4}" width="${Math.max(2, x(s.median) - L)}" height="14" rx="3" fill="var(--bar)" opacity=".85"/>`;
-    svg += `<text x="${x(s.max) + 6}" y="${y + 15}">${Math.round(s.median)}ms</text>`;
-  });
-  svg += `<text x="${L}" y="${H - 4}" class="lbl">bar = median · line = min–max</text></svg>`;
-  $('#benchChart').innerHTML = svg;
-}
-$('#benchCsv').onclick = () => {
-  const lines = ['method,run,metric_ms,iframe_load_ms,ready_ms,error'];
-  Object.entries(BENCH).forEach(([k, rs]) => rs.forEach((r, i) => lines.push([k, i + 1, r.value ?? '', r.iframeLoad ?? '', r.ready ?? '', r.err ?? ''].join(','))));
-  copy(lines.join('\n'), 'Benchmark CSV');
-};
-
-$('#stressRun').onclick = () => {
-  if (!cur.id) return;
-  const k = Math.max(1, Math.min(40, +$('#stressK').value || 8)), host = $('#stressHost').value;
-  const st = $('#stressStage'); st.innerHTML = '';
-  const t = now(); const times = [];
-  log('bench', `stress: creating ${k} iframes on ${new URL(host).hostname}`);
-  for (let i = 0; i < k; i++) {
-    const f = makeIframe(`${host}/embed/${cur.id}?${qs(params({_s: i}))}`, 'stress ' + i);
-    f.addEventListener('load', () => {
-      times.push(Math.round(now() - t));
-      $('#stressOut').textContent = `${times.length}/${k} loaded · first ${Math.min(...times)}ms · latest ${Math.max(...times)}ms`;
-      if (times.length === k) log('bench', `stress done: first ${Math.min(...times)}ms, median ${Math.round(median(times))}ms, last ${Math.max(...times)}ms`, 'okk');
-    });
-    st.appendChild(f);
-  }
-};
-$('#stressClear').onclick = () => { $('#stressStage').innerHTML = ''; $('#stressOut').textContent = ''; };
-
-/* ===================== BATCH ===================== */
-let BATCH = [];
-const VERDICT = {200: ['embeddable', 'okk'], 401: ['embedding disabled', 'err'], 403: ['private / restricted', 'err'], 404: ['not found / removed', 'err'], 400: ['bad request', 'err']};
-$('#batchRun').onclick = async () => {
-  const lines = $('#batchIn').value.split('\n').map(s => s.trim()).filter(Boolean);
-  const items = lines.map(l => ({input: l, id: parse(l).id}));
-  BATCH = items;
-  const body = $('#batchBody');
-  body.innerHTML = items.map((it, i) => `<tr><td></td><td>${esc(it.id || it.input)}</td><td>…</td><td></td><td></td><td></td><td class="num"></td><td></td></tr>`).join('');
-  let idx = 0, done = 0;
-  const conc = Math.max(1, Math.min(10, +$('#batchConc').value || 4));
-  log('batch', `checking ${items.length} items, concurrency ${conc}`);
-  async function worker() {
-    while (idx < items.length) {
-      const i = idx++, it = items[i], row = body.rows[i];
-      if (!it.id) { Object.assign(it, {status: 'parse', verdict: 'could not parse ID'}); }
-      else {
-        const t = now();
-        try {
-          const r = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent('https://www.youtube.com/watch?v=' + it.id)}`);
-          it.status = r.status; it.ms = Math.round(now() - t);
-          if (r.ok) { const j = await r.json(); it.title = j.title; it.author = j.author_name; it.thumb = j.thumbnail_url; }
-          it.verdict = (VERDICT[r.status] || ['HTTP ' + r.status])[0];
-        } catch (e) { it.status = 'fetch'; it.verdict = 'network/CORS error: ' + e.message; it.ms = Math.round(now() - t); }
-      }
-      const cls = (VERDICT[it.status] || [, 'wrn'])[1];
-      row.cells[0].innerHTML = it.thumb ? `<img src="${esc(it.thumb)}" alt="" style="width:64px;border-radius:3px">` : '';
-      row.cells[2].innerHTML = `<span class="${cls}">${esc(it.status)}</span>`;
-      row.cells[3].innerHTML = `<span class="${cls}">${esc(it.verdict)}</span>`;
-      row.cells[4].textContent = it.title || ''; row.cells[5].textContent = it.author || ''; row.cells[6].textContent = it.ms ?? '';
-      if (it.id) { const b = document.createElement('button'); b.textContent = 'Load'; b.onclick = () => { $('#src').value = it.id; idOverride = null; refreshParsed(); $('nav.tabs button[data-tab=players]').click(); cards.api.start(); }; row.cells[7].appendChild(b); }
-      $('#batchProg').textContent = `${++done}/${items.length}`;
-    }
-  }
-  await Promise.all(Array.from({length: conc}, worker));
-  const ok = items.filter(i => i.status === 200).length;
-  log('batch', `batch done: ${ok}/${items.length} embeddable`, 'okk');
-};
-$('#batchCsv').onclick = () => copy(['input,id,status,verdict,title,channel,ms', ...BATCH.map(i => [i.input, i.id, i.status, i.verdict, i.title, i.author, i.ms].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))].join('\n'), 'Batch CSV');
-
-/* ===================== META ===================== */
-async function oembed(base, label) {
-  if (!cur.id) return;
-  const url = `${base}?format=json&url=${encodeURIComponent('https://www.youtube.com/watch?v=' + cur.id)}`;
-  const t = now();
-  $('#oembedOut').textContent = 'GET ' + url + ' …';
-  try {
-    const r = await fetch(url); const body = await r.text();
-    log('lab', `${label} oEmbed HTTP ${r.status} in ${Math.round(now() - t)}ms`, r.ok ? 'okk' : 'err');
-    const hdrs = [...r.headers].map(([k, v]) => `${k}: ${v}`).join('\n');
-    $('#oembedOut').textContent = `GET ${url}\nHTTP ${r.status} · ${Math.round(now() - t)}ms\n\n-- CORS-exposed headers --\n${hdrs}\n\n-- body --\n` + (() => { try { return JSON.stringify(JSON.parse(body), null, 2); } catch { return body; } })();
-  } catch (e) {
-    log('lab', `${label} oEmbed failed: ${e.message}`, 'err');
-    $('#oembedOut').textContent = `GET ${url}\nFailed: ${e.message} — blocked by CORS or network. Try the noembed proxy.`;
-  }
-}
-$('#oembed').onclick = () => oembed('https://www.youtube.com/oembed', 'youtube.com');
-$('#noembed').onclick = () => oembed('https://noembed.com/embed', 'noembed.com');
-$('#thumbsBtn').onclick = () => {
-  if (!cur.id) return;
-  const box = $('#thumbs'); box.innerHTML = '';
-  const v = [...['default', 'mqdefault', 'hqdefault', 'sddefault', 'maxresdefault', 'hq720', '0', '1', '2', '3', 'hq1', 'mq1'].map(n => ['vi', n, 'jpg']),
-    ...['default', 'mqdefault', 'hqdefault', 'sddefault', 'maxresdefault'].map(n => ['vi_webp', n, 'webp'])];
-  v.forEach(([dir, n, ext]) => {
-    const src = `https://i.ytimg.com/${dir}/${cur.id}/${n}.${ext}`;
-    const fig = document.createElement('figure'), img = new Image(), cap = document.createElement('figcaption');
-    cap.textContent = `${dir}/${n}.${ext} …`; const t = now();
-    img.onload = () => { const ph = img.naturalWidth === 120 && img.naturalHeight === 90 && !['default', '1', '2', '3', 'hq1', 'mq1'].includes(n); cap.innerHTML = `${esc(dir + '/' + n + '.' + ext)}<br>${img.naturalWidth}×${img.naturalHeight} · ${Math.round(now() - t)}ms${ph ? ' <span class="wrn">placeholder</span>' : ''}`; };
-    img.onerror = () => { cap.innerHTML = `${esc(dir + '/' + n + '.' + ext)}<br><span class="err">404</span>`; };
-    img.src = src; img.title = src; fig.append(img, cap); box.appendChild(fig);
-  });
-  log('lab', `probing ${v.length} thumbnail URLs`);
-};
-
-/* ===================== CODE ===================== */
-const CODE = {
-  embed: () => iframeSnippet(YT_),
-  nocookie: () => iframeSnippet(NC_),
-  api: () => `<div id="player"></div>
-<script>
-  // Load the IFrame Player API asynchronously
-  const tag = document.createElement('script');
-  tag.src = 'https://www.youtube.com/iframe_api';
-  document.head.appendChild(tag);
-
-  let player;
-  function onYouTubeIframeAPIReady() {
-    player = new YT.Player('player', {
-      width: '560', height: '315',
-      videoId: '${cur.id}',
-      host: 'https://www.youtube-nocookie.com', // optional: privacy-enhanced
-      playerVars: ${JSON.stringify(Object.fromEntries(Object.entries(params({enablejsapi: 1})).filter(([k]) => k !== '_lab')), null, 8).replace(/\n}/, '\n      }')},
-      events: {
-        onReady: e => console.log('ready', e.target.getDuration()),
-        onStateChange: e => console.log('state', e.data),
-        onError: e => console.warn('error', e.data),
-      }
-    });
-  }
-<\/script>`,
-  raw: () => `<iframe id="yt" width="560" height="315"
-  src="https://www.youtube.com/embed/${cur.id}?enablejsapi=1&origin=${encodeURIComponent(location.origin)}"
-  allow="${ALLOW}" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
-<script>
-  // Drive the player with no iframe_api script, via the widget postMessage protocol
-  const yt = document.getElementById('yt'), host = 'https://www.youtube.com';
-  const send = o => yt.contentWindow.postMessage(JSON.stringify({id: 1, channel: 'widget', ...o}), host);
-  yt.addEventListener('load', () => send({event: 'listening'}));
-  addEventListener('message', e => {
-    if (e.origin !== host) return;
-    const d = JSON.parse(e.data);           // onReady, initialDelivery, infoDelivery, onStateChange, onError…
-    if (d.event === 'onStateChange') console.log('state', d.info);
-  });
-  const play = () => send({event: 'command', func: 'playVideo', args: []});
-<\/script>`,
-  facade: () => `<div class="yt-facade" data-id="${cur.id}"
-  style="position:relative;aspect-ratio:16/9;max-width:560px;cursor:pointer;
-         background:#000 url(https://i.ytimg.com/vi_webp/${cur.id}/hqdefault.webp) center/cover">
-  <button aria-label="Play video" style="position:absolute;inset:0;margin:auto;width:68px;height:48px;
-    border:0;border-radius:12px;background:#000c;color:#fff;font-size:20px">▶</button>
-</div>
-<script>
-  document.querySelectorAll('.yt-facade').forEach(el => el.addEventListener('click', () => {
-    const f = document.createElement('iframe');
-    f.src = 'https://www.youtube-nocookie.com/embed/' + el.dataset.id + '?autoplay=1';
-    f.allow = '${ALLOW}';
-    f.referrerPolicy = 'strict-origin-when-cross-origin';
-    f.allowFullscreen = true;
-    f.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0';
-    el.replaceChildren(f);
-  }, {once: true}));
-<\/script>`,
-  srcdoc: () => `<iframe width="560" height="315" title="YouTube video"
-  src="https://www.youtube-nocookie.com/embed/${cur.id}?autoplay=1"
-  srcdoc="<style>*{margin:0;padding:0;overflow:hidden}html,body{height:100%}img,span{position:absolute;width:100%;top:0;bottom:0;margin:auto}span{height:1.5em;text-align:center;font:48px/1.5 sans-serif;color:white;text-shadow:0 0 .5em black}</style><a href=https://www.youtube-nocookie.com/embed/${cur.id}?autoplay=1><img src=https://i.ytimg.com/vi/${cur.id}/hqdefault.jpg alt=''><span>▶</span></a>"
-  allow="${ALLOW}" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`,
-  lazy: () => `${iframeSnippet(NC_).replace('<iframe', '<iframe loading="lazy"')}`,
-  playlist: () => `<iframe width="560" height="315"
-  src="https://www.youtube.com/embed/videoseries?list=${$('#plId').value.trim() || cur.list || 'PLAYLIST_ID'}"
-  allow="${ALLOW}" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
-
-<!-- current live stream of a channel -->
-<iframe width="560" height="315"
-  src="https://www.youtube.com/embed/live_stream?channel=${$('#chId').value.trim() || 'CHANNEL_ID'}"
-  allow="${ALLOW}" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`,
-};
-function iframeSnippet(host) {
-  const p = params(); delete p._lab;
-  return `<iframe width="560" height="315"
-  src="${host}/embed/${cur.id}${qs(p) ? '?' + qs(p).replace(/&/g, '&amp;') : ''}"
-  title="YouTube video player"
-  allow="${ALLOW}"
-  referrerpolicy="${$('#refpol').value || 'strict-origin-when-cross-origin'}"
-  allowfullscreen></iframe>`;
-}
-Object.keys(CODE).forEach(k => $('#codePick').add(new Option({embed: 'Standard iframe', nocookie: 'Privacy-enhanced iframe', api: 'IFrame Player API', raw: 'Raw postMessage', facade: 'Click-to-load facade', srcdoc: 'srcdoc lite iframe', lazy: 'Native lazy iframe', playlist: 'Playlist / live'}[k], k)));
-function renderCode() { $('#codeOut').textContent = cur.id ? CODE[$('#codePick').value]() : 'Enter a video first.'; }
-$('#codePick').onchange = renderCode;
-$('#codeCopy').onclick = () => copy($('#codeOut').textContent, 'Embed code');
-
-/* ===================== REPORT ===================== */
-$('#exportReport').onclick = () => {
-  const report = {
-    generated: new Date().toISOString(), video: cur, page: location.href, userAgent: navigator.userAgent,
-    connection: navigator.connection ? {type: navigator.connection.effectiveType, rtt: navigator.connection.rtt, downlink: navigator.connection.downlink} : null,
-    settings: {params: params(), referrerpolicy: $('#refpol').value, sandbox: $('#sandbox').checked, lazy: $('#lazy').checked, credentialless: $('#credentialless').checked},
-    players: Object.fromEntries(Object.entries(cards).map(([k, c]) => [k, {url: c.url || null, metrics: c.m, postMessages: c.msgs}])),
-    probes: probeResults, benchmark: benchStats(), batch: BATCH, resourceTiming: NET, initialDelivery: lastDelivery, log: LOG,
-  };
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2)], {type: 'application/json'}));
-  a.download = `yt-embed-lab-${cur.id || 'report'}-${Date.now()}.json`;
-  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  log('lab', 'report exported', 'okk');
-};
-
-if (location.protocol === 'file:') $('#fileWarn').innerHTML = '<div class="warnbox">Opened from file:// — YouTube embeds need an http(s) origin and a Referer, so expect error 153. Run <code>python3 -m http.server 8080</code> in this folder and open http://localhost:8080.</div>';
-log('lab', 'Lab ready — 14 methods, network probes, benchmark, batch checker, code generator.');
-})();
 </script>
 </body>
 </html>
