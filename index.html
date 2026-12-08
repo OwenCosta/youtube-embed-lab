@@ -99,6 +99,11 @@ h2.sec small{font-size:13px;color:var(--muted);font-weight:500}
 .hero .paste input{flex:1 1 260px;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);padding:0 14px;font-size:16px}
 .hero .paste .btn{height:46px}
 
+.steps{list-style:none;padding:0;margin:0 0 22px;display:grid;gap:12px;max-width:620px}
+.steps li{display:flex;gap:14px;align-items:flex-start;font-size:16px;color:var(--muted)}
+.steps li b{color:var(--ink)}
+.steps span{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--accent-ink);font-weight:800;font-size:14px}
+
 /* ---------- watch ---------- */
 .watch{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:24px;align-items:start}
 .watch.theater{grid-template-columns:minmax(0,1fr)}
@@ -623,10 +628,15 @@ async function viewHome(cat, seq) {
   if (!S.key) {
     view.innerHTML = `<section class="hero">
       <h1>Watch anything, without the clutter.</h1>
-      <p>BlooTube plays YouTube videos through the privacy-enhanced player. Paste a link to start now, or add your free YouTube API key in settings to turn on search and trending.</p>
-      <form class="paste" id="pasteForm"><input id="pasteIn" type="url" placeholder="https://youtu.be/…" aria-label="YouTube link"><button class="btn pri">${ic('play')} Play</button><button type="button" class="btn" data-open-set>Add API key</button></form>
+      <p>Type what you want to watch and BlooTube will help you find it, or paste a YouTube link to play it straight away.</p>
+      <form class="paste" id="pasteForm"><input id="pasteIn" type="search" enterkeyhint="go" placeholder="Search or paste a link" aria-label="Search or paste a YouTube link"><button class="btn pri">${ic('search')} Go</button><button type="button" class="btn" data-paste>${ic('play')} Paste &amp; play</button></form>
     </section>${continueRow()}${laterRow()}`;
-    $('#pasteForm').onsubmit = e => { e.preventDefault(); const v = parseVideo($('#pasteIn').value); v ? (location.hash = `v=${v.id}${v.t ? '&t=' + v.t : ''}`) : toast('That doesn’t look like a YouTube link'); };
+    $('#pasteForm').onsubmit = e => {
+      e.preventDefault();
+      const s = $('#pasteIn').value.trim(); if (!s) return;
+      const v = parseVideo(s);
+      location.hash = v ? `v=${v.id}${v.t ? '&t=' + v.t : ''}` : 'q=' + encodeURIComponent(s);
+    };
     return;
   }
   view.innerHTML = `<div class="chips">${CATS.map(([id, n]) => `<a class="chip${id === cat ? ' on' : ''}" href="${id ? '#cat=' + id : '#'}">${esc(n)}</a>`).join('')}</div>${cat ? '' : continueRow()}<h2 class="sec">${esc(CATS.find(c => c[0] === cat)?.[1] || 'Trending')} <small>${esc(REGIONS.find(r => r[0] === S.region)?.[1] || S.region)}</small></h2><div class="grid" id="g">${skeleton(12)}</div>`;
@@ -646,12 +656,43 @@ function laterRow() {
   return `<h2 class="sec">Watch later <a class="btn" href="#lib">See all</a></h2><div class="row">${l.slice(0, 12).map(i => card(i, k)).join('')}</div>`;
 }
 
+/* ---------- no-key search: hand off to a search engine, then paste the link back ---------- */
+function viewHandoff(q) {
+  const g = 'https://www.google.com/search?tbm=vid&q=' + encodeURIComponent(q + ' site:youtube.com');
+  const d = 'https://duckduckgo.com/?ia=videos&iax=videos&q=' + encodeURIComponent(q + ' site:youtube.com');
+  view.innerHTML = `<section class="hero handoff">
+    <h1>Find “${esc(q)}”</h1>
+    <ol class="steps">
+      <li><span>1</span><div><b>Open the search.</b> Google’s video results, limited to YouTube, open in a new tab.</div></li>
+      <li><span>2</span><div><b>Copy a link.</b> Long-press the video you want → <b>Copy Link</b>.</div></li>
+      <li><span>3</span><div><b>Come back and paste.</b> Tap <b>Paste &amp; play</b> and Safari will ask to paste.</div></li>
+    </ol>
+    <div class="acts">
+      <a class="btn pri" href="${esc(g)}" target="_blank" rel="noopener">${ic('search')} Search on Google</a>
+      <a class="btn" href="${esc(d)}" target="_blank" rel="noopener">DuckDuckGo instead</a>
+      <button class="btn pri" data-paste>${ic('play')} Paste &amp; play</button>
+    </div>
+    <p class="note" style="margin-top:16px">Want results right here in BlooTube? <button class="btn" data-open-set style="height:32px;margin-left:6px">Add a free API key</button></p>
+  </section>${continueRow()}`;
+  document.title = q + ' · BlooTube';
+}
+async function pastePlay() {
+  let text = '';
+  try { text = await navigator.clipboard.readText(); }
+  catch { toast('Clipboard blocked — paste the link into the search bar instead', 4000); qIn.focus(); return; }
+  const url = (text.match(/https?:\/\/\S+|(?:www\.|m\.)?youtu(?:be\.com|\.be)\/\S+/i) || [text])[0];
+  const v = parseVideo(url);
+  if (!v) return toast('No YouTube link on the clipboard', 3200);
+  location.hash = `v=${v.id}${v.t ? '&t=' + v.t : ''}`;
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-paste]')) pastePlay(); });
+
 /* ---------- search ---------- */
 let SEARCH = {q: null, items: [], token: null};
 async function viewSearch(q, seq) {
   const v = parseVideo(q);
   if (v) { location.replace(`#v=${v.id}${v.t ? '&t=' + v.t : ''}`); return; }
-  if (!S.key) { view.innerHTML = `<div class="empty">Search needs a YouTube API key.<br>You can still paste any YouTube link into the search bar to play it.<br><br><button class="btn pri" data-open-set>Add API key</button></div>`; return; }
+  if (!S.key) { viewHandoff(q); return; }
   view.innerHTML = `<h2 class="sec">Results for “${esc(q)}”</h2><div class="grid" id="g">${skeleton(12)}</div><div class="more" id="more"></div>`;
   if (SEARCH.q !== q) SEARCH = {q, items: [], token: null};
   try {
