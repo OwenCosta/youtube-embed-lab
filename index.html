@@ -104,6 +104,37 @@ h2.sec small{font-size:13px;color:var(--muted);font-weight:500}
 .steps li b{color:var(--ink)}
 .steps span{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--accent-ink);font-weight:800;font-size:14px}
 
+/* ---------- Google results, re-skinned ---------- */
+#gcse{--gw:260px}
+/* the engine's default "overlay" layout pops results into a modal; pin it inline instead */
+#gcse .gsc-results-wrapper-overlay,#gcse .gsc-results-wrapper-visible{position:static!important;inset:auto!important;width:auto!important;height:auto!important;max-height:none!important;margin:0!important;padding:0!important;background:transparent!important;box-shadow:none!important;border:0!important;opacity:1!important;visibility:visible!important;display:block!important;transform:none!important;overflow:visible!important}
+#gcse .gsc-modal-background-image,#gcse .gsc-results-close-btn,.gsc-modal-background-image-visible{display:none!important}
+body.gsc-overflow-hidden{overflow:visible!important}
+#gcse .gsc-wrapper,#gcse .gsc-resultsbox-visible,#gcse .gsc-results,#gcse .gsc-webResult,#gcse .gsc-above-wrapper-area-container,#gcse .gsc-control-cse{max-width:1100px!important;width:auto!important}
+#gcse .gsc-control-cse,#gcse .gsc-control-wrapper-cse,#gcse .gsc-results-wrapper-nooverlay,#gcse .gsc-wrapper{background:transparent!important;border:0!important;padding:0!important;font-family:inherit!important;color:var(--ink)!important}
+#gcse .gsc-above-wrapper-area,#gcse .gsc-result-info,#gcse .gsc-orderby{border:0!important;color:var(--faint)!important;padding:0 0 8px!important}
+#gcse .gsc-result-info{font-size:13px!important}
+#gcse .gsc-webResult.gsc-result{background:var(--surface)!important;border:1px solid var(--line)!important;border-radius:var(--radius)!important;padding:12px!important;margin:0 0 14px!important;transition:border-color .15s,transform .15s}
+#gcse .bt-res{display:grid!important;grid-template-columns:var(--gw) minmax(0,1fr);gap:16px;align-items:start;cursor:pointer}
+#gcse .bt-res:hover{border-color:var(--accent)!important;transform:translateY(-1px)}
+#gcse .bt-res .gsc-table-cell-thumbnail,#gcse .bt-res .gs-image-box,#gcse .bt-res .gsc-url-top,#gcse .bt-res .gs-visibleUrl{display:none!important}
+#gcse .bt-th{display:block;border-radius:10px}
+#gcse .bt-play{position:absolute;inset:0;margin:auto;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.6);color:#fff;opacity:0;transition:opacity .2s}
+#gcse .bt-play svg{width:22px;height:22px;fill:#fff;stroke:none;margin-left:3px}
+#gcse .bt-res:hover .bt-play{opacity:1}
+#gcse .gs-title,#gcse .gs-title *,#gcse a.gs-title b{color:var(--ink)!important;text-decoration:none!important;font-size:17px!important;line-height:1.35!important;font-weight:650!important;height:auto!important;overflow:visible!important}
+#gcse .gs-title b{font-weight:800!important}
+#gcse .gs-snippet,#gcse .gs-bidi-start-align{color:var(--muted)!important;font-size:14px!important;line-height:1.5!important}
+#gcse .bt-meta{color:var(--accent);font-size:13px;font-weight:600;margin:6px 0 4px}
+#gcse .gsc-table-result,#gcse .gsc-thumbnail-inside,#gcse .gsc-url-top{padding:0!important}
+#gcse .gsc-results .gsc-cursor-box{margin:20px 0 0!important;text-align:center!important}
+#gcse .gsc-cursor-page{display:inline-grid!important;place-items:center;min-width:38px;height:38px;border-radius:10px;background:var(--surface2)!important;color:var(--ink)!important;text-decoration:none!important;margin:0 3px!important;font-weight:600}
+#gcse .gsc-cursor-current-page{background:var(--accent)!important;color:var(--accent-ink)!important}
+#gcse .gs-no-results-result .gs-snippet{background:var(--surface)!important;border:1px solid var(--line)!important;border-radius:var(--radius);padding:20px!important}
+#gcse .gcsc-find-more-on-google,#gcse .gcsc-more-maybe-branding-root{color:var(--muted)!important}
+#gcse .gsc-adBlock{background:var(--surface)!important;border-radius:var(--radius);margin-bottom:14px}
+@media (max-width:640px){#gcse .bt-res{grid-template-columns:1fr}}
+
 /* ---------- watch ---------- */
 .watch{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:24px;align-items:start}
 .watch.theater{grid-template-columns:minmax(0,1fr)}
@@ -656,7 +687,68 @@ function laterRow() {
   return `<h2 class="sec">Watch later <a class="btn" href="#lib">See all</a></h2><div class="row">${l.slice(0, 12).map(i => card(i, k)).join('')}</div>`;
 }
 
-/* ---------- no-key search: hand off to a search engine, then paste the link back ---------- */
+/* ---------- no-key search: Google Programmable Search Element, restricted to YouTube ---------- */
+const CX = 'a79b37d7b44bf4ab6';
+let gcseP = null, gSeq = 0, GKEY = null;
+function loadGcse() {
+  if (gcseP) return gcseP;
+  gcseP = new Promise((res, rej) => {
+    window.__gcse = {parsetags: 'explicit', initializationCallback: () => res(), searchCallbacks: {web: {ready: onGReady, rendered: onGRendered}}};
+    const s = document.createElement('script');
+    s.src = 'https://cse.google.com/cse.js?cx=' + CX; s.async = true;
+    s.onerror = () => { gcseP = null; rej(new Error('Google search could not load')); };
+    document.head.appendChild(s);
+    setTimeout(() => rej(new Error('Google search took too long to load')), 12000);
+  });
+  return gcseP;
+}
+const unwrap = href => { try { const u = new URL(href, location.href); if (/google\./.test(u.hostname) && u.pathname === '/url') return u.searchParams.get('q') || u.searchParams.get('url') || href; } catch {} return href; };
+const cleanTitle = t => (t || '').replace(/\s*[-–|]\s*YouTube\s*$/i, '').trim();
+function onGReady(name, q, promos, results) {
+  // Pull what Google already knows about each result so cards and "Up next" have titles, durations and views.
+  const items = [];
+  (results || []).forEach(r => {
+    const v = parseVideo(unwrap(r.unescapedUrl || r.url || '')); if (!v || items.some(i => i.id === v.id)) return;
+    const rs = r.richSnippet || {}, vo = [].concat(rs.videoobject || [])[0] || {}, pe = [].concat(rs.person || [])[0] || {};
+    items.push(remember({id: v.id, title: vo.name || cleanTitle(r.titleNoFormatting), channel: pe.name || vo.author || '',
+      dur: isoDur(vo.duration), views: vo.interactioncount ? +vo.interactioncount : null, published: vo.uploaddate || vo.datepublished}));
+  });
+  GKEY = regList(items);
+}
+function onGRendered(name, q, promos, results) {
+  (results || []).forEach(el => {
+    const a = el.querySelector('a.gs-title');
+    const v = a && parseVideo(unwrap(a.getAttribute('data-ctorig') || a.href));
+    if (!v || el.classList.contains('bt-res')) return;
+    const it = ITEMS.get(v.id) || {};
+    el.classList.add('bt-res'); el.dataset.vid = v.id;
+    el.querySelectorAll('a.gs-title').forEach(t => { t.innerHTML = t.innerHTML.replace(/\s*[-–|]\s*YouTube\s*$/i, ''); });
+    el.insertAdjacentHTML('afterbegin', `<a class="bt-th th" href="#v=${encodeURIComponent(v.id)}" aria-label="Play"><img src="${esc(thumb(v.id))}" alt="" loading="lazy">${it.dur ? `<span class="dur">${clock(it.dur)}</span>` : ''}<span class="bt-play">${ic('play')}</span></a>`);
+    const meta = [it.channel, views(it.views), ago(it.published)].filter(Boolean).join(' · ');
+    if (meta) el.querySelector('.gs-title')?.closest('.gsc-thumbnail-inside, .gs-webResult')?.insertAdjacentHTML('beforeend', `<div class="bt-meta">${esc(meta)}</div>`);
+  });
+}
+// Taps anywhere on a video result play it in BlooTube instead of opening youtube.com.
+document.addEventListener('click', e => {
+  const res = e.target.closest('#gcse .bt-res'); if (!res) return;
+  e.preventDefault(); e.stopPropagation();
+  CTX = LISTS[GKEY] || [];
+  location.hash = 'v=' + encodeURIComponent(res.dataset.vid);
+}, true);
+async function viewGoogle(q, seq) {
+  view.innerHTML = `<h2 class="sec">Results for “${esc(q)}” <small>Google · YouTube only</small></h2><div id="gcse"><div class="grid">${skeleton(6)}</div></div>
+    <p class="note" style="margin-top:24px;text-align:center">Not finding it? <a href="https://www.google.com/search?tbm=vid&q=${esc(encodeURIComponent(q + ' site:youtube.com'))}" target="_blank" rel="noopener" style="color:var(--accent)">Open this search in Google</a> and use <button class="btn" data-paste style="height:30px;margin-left:4px">Paste &amp; play</button></p>`;
+  document.title = q + ' · BlooTube';
+  try { await loadGcse(); }
+  catch (e) { if (!stale(seq)) { toast(e.message); viewHandoff(q); } return; }
+  if (stale(seq)) return;
+  const gname = 'bt' + (++gSeq);
+  $('#gcse').innerHTML = `<div id="${gname}"></div>`;
+  google.search.cse.element.render({div: gname, tag: 'searchresults-only', gname, attributes: {linkTarget: '_blank', enableHistory: false, noResultsString: 'No YouTube videos found for that search.'}});
+  google.search.cse.element.getElement(gname).execute(q);
+}
+
+/* ---------- fallback: hand off to a search engine, then paste the link back ---------- */
 function viewHandoff(q) {
   const g = 'https://www.google.com/search?tbm=vid&q=' + encodeURIComponent(q + ' site:youtube.com');
   const d = 'https://duckduckgo.com/?ia=videos&iax=videos&q=' + encodeURIComponent(q + ' site:youtube.com');
@@ -692,7 +784,7 @@ let SEARCH = {q: null, items: [], token: null};
 async function viewSearch(q, seq) {
   const v = parseVideo(q);
   if (v) { location.replace(`#v=${v.id}${v.t ? '&t=' + v.t : ''}`); return; }
-  if (!S.key) { viewHandoff(q); return; }
+  if (!S.key) { await viewGoogle(q, seq); return; }
   view.innerHTML = `<h2 class="sec">Results for “${esc(q)}”</h2><div class="grid" id="g">${skeleton(12)}</div><div class="more" id="more"></div>`;
   if (SEARCH.q !== q) SEARCH = {q, items: [], token: null};
   try {
